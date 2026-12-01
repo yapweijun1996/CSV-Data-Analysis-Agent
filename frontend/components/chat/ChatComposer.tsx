@@ -43,6 +43,7 @@ export const getComposerBusyState = ({
     isTaskStatusActive,
     cleaningRunStatus,
     analysisCardCount = 0,
+    analysisStatusTitle = null,
     latestProgressText,
     language,
 }: {
@@ -54,6 +55,8 @@ export const getComposerBusyState = ({
     cleaningRunStatus: NonNullable<ReturnType<typeof useAppStore.getState>['cleaningRun']>['status'] | null;
     /** Cards already on the dashboard mean the run is past cleaning, whatever the cleaning record still says. */
     analysisCardCount?: number;
+    /** Title of the stage the dashboard tracker shows; the assistant follows it. */
+    analysisStatusTitle?: string | null;
     latestProgressText: string | null;
     language: ReturnType<typeof useAppStore.getState>['settings']['language'];
 }) => {
@@ -69,7 +72,7 @@ export const getComposerBusyState = ({
         };
     }
 
-    if (cleaningRunStatus === 'running' && analysisCardCount === 0) {
+    if (cleaningRunStatus === 'running' && analysisCardCount === 0 && !isTaskStatusActive) {
         return {
             shortLabel: getTranslation('chat_processing_cleaning_short', language),
             title: getTranslation('chat_processing_cleaning_title', language),
@@ -83,7 +86,7 @@ export const getComposerBusyState = ({
     if (isGeneratingReport || goalState === 'pending_ai' || isTaskStatusActive) {
         return {
             shortLabel: getTranslation('chat_processing_analysis_short', language),
-            title: getTranslation('chat_processing_analysis_title', language),
+            title: analysisStatusTitle || getTranslation('chat_processing_analysis_title', language),
             detail: latestProgressText ?? getTranslation('chat_processing_analysis_detail', language),
             accentClassName: 'bg-accent-50 text-accent-800 ring-1 ring-accent-200',
             indicatorClassName: 'bg-accent-500',

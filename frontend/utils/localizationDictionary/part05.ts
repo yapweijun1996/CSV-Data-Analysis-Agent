@@ -792,6 +792,7 @@ export const part05: Record<string, TranslationEntry> = {
     'report_generation_progress': { 'English': 'Report generation progress', 'Mandarin': '报告生成进度', 'Japanese': 'レポート生成の進捗', 'Malay': 'Kemajuan penjanaan laporan' },
     'chat_error': { 'English': 'Error', 'Mandarin': '错误', 'Japanese': 'エラー', 'Malay': 'Ralat' },
     'chat_resolved': { 'English': 'Resolved', 'Mandarin': '已解决', 'Japanese': '解決済み', 'Malay': 'Selesai' },
+    'chat_tool_steps': { 'English': 'Tool steps ({count})', 'Mandarin': '工具调用（{count} 步）', 'Japanese': 'ツール実行（{count}）', 'Malay': 'Langkah alat ({count})' },
     'chat_streaming': { 'English': 'Streaming', 'Mandarin': '正在生成', 'Japanese': '生成中', 'Malay': 'Sedang menstrim' },
     'chat_suggested_next_steps': { 'English': 'Suggested next steps', 'Mandarin': '建议的下一步', 'Japanese': '次のステップ候補', 'Malay': 'Langkah seterusnya yang dicadangkan' },
     'chat_recommended_next_step': { 'English': 'Recommended next step', 'Mandarin': '建议下一步', 'Japanese': 'おすすめの次のステップ', 'Malay': 'Langkah seterusnya yang disyorkan' },

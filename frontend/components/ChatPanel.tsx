@@ -15,6 +15,7 @@ import {
 import { getTranslation } from '../utils/localization';
 import { MAX_TIMELINE_CHAT_MESSAGES } from '../utils/storeLimits';
 import { resolveEffectivePendingClarification } from '../services/agent/runtime/runtimeClarification';
+import { LiveToolSteps } from './chat/LiveToolSteps';
 import { ChatPanelHeader } from './chat/ChatPanelHeader';
 import { ChatComposer, getComposerBusyState } from './chat/ChatComposer';
 import { TERMINAL_CHAT_LIFECYCLE_STATES } from '../types/runtime';
@@ -248,7 +249,7 @@ export const ChatPanel: React.FC = React.memo(() => {
     )
         || isGeneratingReport || isSummaryGenerating || goalState === 'pending_ai' || isCleaningActive || isTaskStatusActive;
     const isComposerDisabled = !isApiKeySet || currentView === 'file_upload';
-    const analysisCardCount = useAppStore(state => state.cards?.length ?? 0);
+    const analysisCardCount = useAppStore(state => state.analysisCards?.length ?? 0);
     const composerBusyState = useMemo(() => {
         // PERF-305: Lazy read via getState() — no subscription, no re-render.
         // Progress text is best-effort display; ThinkingIndicator already shows
@@ -262,6 +263,7 @@ export const ChatPanel: React.FC = React.memo(() => {
             isTaskStatusActive,
             cleaningRunStatus,
             analysisCardCount,
+            analysisStatusTitle,
             latestProgressText: latestText,
             language,
         });
@@ -273,6 +275,7 @@ export const ChatPanel: React.FC = React.memo(() => {
         isTaskStatusActive,
         cleaningRunStatus,
         analysisCardCount,
+        analysisStatusTitle,
         language,
     ]);
     const handleSuggestedAction = useCallback((prompt: string, label?: string) => {
@@ -524,9 +527,10 @@ export const ChatPanel: React.FC = React.memo(() => {
                             </p>
                         )}
                         {renderedTimeline}
+                        <LiveToolSteps />
                         <StreamingBubble />
                         {/* In the empty state the composer status card already shows progress; a lone "Processing…" row above it looks orphaned. */}
-                        <ThinkingIndicator isVisible={isAssistantBusy && timeline.length > 0} />
+                        <ThinkingIndicator isVisible={isAssistantBusy && (timeline.length > 0 || currentView !== 'file_upload')} />
                     </div>
                 </div>
                 {showScrollToBottom && (

@@ -506,7 +506,13 @@ const run = async (
         },
     });
     const telemetry = createReplyTelemetryTracker();
-    agent.subscribe(event => telemetry.observe(event));
+    agent.subscribe(event => {
+        telemetry.observe(event);
+        store.getState().observeLiveToolEvent?.(event);
+        // Show the model's reasoning live in the assistant panel during the initial analysis.
+        const reasoning = telemetry.reasoning();
+        if (reasoning) store.getState().setStreamingMessage?.('', reasoning);
+    });
     const activeEntry = { agent, controller, runtimeRunId, cancelledByUser: false };
     activeRuns.set(request.appSessionId, activeEntry);
     const abortAgent = () => {
@@ -514,6 +520,7 @@ const run = async (
         agent.abort();
     };
     controller.signal.addEventListener('abort', abortAgent, { once: true });
+    store.getState().clearLiveToolSteps?.();
     store.setState({ isBusy: true, isGeneratingReport: true, initialAnalysisStatus: 'running', initialAnalysisFailureKind: null });
     let status: InitialAnalysisRunOutcome['status'] = 'failed';
     let errorMessage = '';
@@ -879,7 +886,7 @@ export const recoverPiInitialAnalysisIfNeeded = async (store: StoreApi, streamOv
             if(ownsRun(store,lease)&&!lease.signal.aborted)owned.setState({isBusy:false,initialAnalysisStatus:'paused',initialAnalysisRecovery:{status:'blocked',
                 reason:error instanceof Error?error.message:'initial_journal_unavailable',nextStageIndex:checkpoint.nextStageIndex,fileName:checkpoint.source.fileName}});
             return null;
-        }finally{if(owns)finishRun(store,lease);}
+        }finally{if(owns){store.getState().clearStreamingMessage?.();finishRun(store,lease);}}
     }
     const hasRows = Boolean(state.csvData);
     const reason = validateCheckpointState(checkpoint, state, STAGES, OPTIONAL_STAGE_NAMES, hasRows);

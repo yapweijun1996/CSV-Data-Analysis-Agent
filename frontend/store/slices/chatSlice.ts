@@ -1,3 +1,4 @@
+import { applyToolEvent, type LiveToolStep } from '../../utils/liveToolSteps';
 import { captureSessionScope, ownsSessionScope, scopeStore, type SessionScope } from '../../services/session/sessionOwnership';
 import { getCurrentAnalysisDatasetVersion } from '../../services/agent/artifactProvenance';
 import type { StateCreator } from 'zustand';
@@ -30,6 +31,10 @@ export interface IChatSlice {
     streamingMessage: StreamingMessage | null;
     setStreamingMessage: (text: string, reasoning?: string) => void;
     clearStreamingMessage: () => void;
+    /** Tool calls of the current agent run, shown live in the assistant panel. */
+    liveToolSteps: LiveToolStep[];
+    observeLiveToolEvent: (event: { type: string; toolCallId?: string; toolName?: string; args?: unknown; result?: unknown; isError?: boolean }) => void;
+    clearLiveToolSteps: () => void;
     /** Assistant message whose next finished reply is stored as a new version instead of a new bubble. */
     pendingReplyRetryId: string | null;
     retryAssistantReply: (messageId: string) => Promise<void>;
@@ -318,6 +323,15 @@ export const createChatSlice: StateCreator<AppStore, [], [], IChatSlice> = (set,
     return {
         isAiFiltering: false,
         streamingMessage: null,
+        liveToolSteps: [],
+        observeLiveToolEvent: event => {
+            if (event.type !== 'tool_execution_start' && event.type !== 'tool_execution_end') return;
+            set(prev => {
+                const next = applyToolEvent(prev.liveToolSteps ?? [], event);
+                return next === prev.liveToolSteps ? prev : { liveToolSteps: next };
+            });
+        },
+        clearLiveToolSteps: () => set({ liveToolSteps: [] }),
         pendingReplyRetryId: null,
         retryAssistantReply: async (messageId) => {
             const state = get();

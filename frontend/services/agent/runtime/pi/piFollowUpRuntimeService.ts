@@ -287,6 +287,7 @@ export const runPiFollowUpTurn = async (
         activeAgents.set(turn.turnId, agent);
         const abort = () => agent?.abort();
         controller.signal.addEventListener('abort', abort, { once: true });
+        store.getState().clearLiveToolSteps?.();
         try {
             unsubscribe = agent.subscribe(event => {
                 if (!canCommitRun(store, lease)) return;
@@ -296,6 +297,7 @@ export const runPiFollowUpTurn = async (
                     && event.message.role === 'assistant' && event.message.content.some(part => part.type === 'toolCall' && part.name.startsWith('mcp_'))) mcpAttempted = true;
                 if (mcpAttempted && !hadMcpAttempt) store.setState({streamingMessage:null});
                 telemetry.observe(event);
+                store.getState().observeLiveToolEvent?.(event);
                 const partial = readAssistantText(event);
                 const reasoning = telemetry.reasoning();
                 if ((partial || reasoning) && !mcpAttempted) store.getState().setStreamingMessage?.(partial, reasoning);
