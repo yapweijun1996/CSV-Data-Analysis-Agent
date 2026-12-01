@@ -22,7 +22,6 @@ import { getCurrentAnalysisDatasetVersion } from '../../artifactProvenance';
 import { requiresCompleteAggregateEvidence } from '../../derivedMetricIntent';
 import { readAppFollowUpMemory } from '../../memory/followUpMemory';
 import { persistCurrentAppSessionSnapshot } from '../../../persistence/currentSessionPersistence';
-import { ensureCloudAiConsent } from '../../../privacy/cloudAiConsent';
 import { finalizeRuntimeOutcome } from '../runtimeFinalize';
 import { assessTaskOutputs } from '../taskOutputContract';
 import type { RuntimeAcceptedTaskOutput } from '../../../../types';
@@ -218,7 +217,6 @@ export const runPiFollowUpTurn = async (
         await logicalTask.resolveScope(answerScope);
         logicalTask.attach(store);
         await persistCurrentAppSessionSnapshot(state, { store, scope: lease.scope });
-        if (!streamOverride) await ensureCloudAiConsent(state.settings.provider);
         const appMemory = await awaitOwned(readAppFollowUpMemory(store, request.message), store, lease);
         if (controller.signal.aborted) throw controller.signal.reason;
         const prompt = createPiFollowUpSystemPrompt(store.getState(), appMemory, {

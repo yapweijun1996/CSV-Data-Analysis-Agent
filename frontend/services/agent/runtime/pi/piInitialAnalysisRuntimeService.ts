@@ -11,7 +11,6 @@ import { buildCardSemanticFingerprint } from '../../cardSemanticFingerprint';
 import { updateCleaningRun } from '../../cleaningRunState';
 import { emitAgentEvent, updateAgentTaskStatus } from '../../monitoring/agentMonitor';
 import { persistCurrentAppSessionSnapshot } from '../../../persistence/currentSessionPersistence';
-import { ensureCloudAiConsent } from '../../../privacy/cloudAiConsent';
 import { buildToolAvailabilityContext } from '../../tools/toolGovernance';
 import { createInitialAnalysisStageToolManifests } from '../../tools/manifests/initialAnalysisStageManifests';
 import type { StoreApi } from '../../types';
@@ -522,7 +521,6 @@ const run = async (
     let status: InitialAnalysisRunOutcome['status'] = 'failed';
     let errorMessage = '';
     let providerFailure = false;
-    let cloudConsentDeclined = false;
     try {
         if (qualified && !checkpoint?.coding?.commit && (store.getState().rawIntakeIr || store.getState().pipelineOutcome?.canAutoAnalyze === false)) {
             // Freeze the evidence before asynchronous hashing and fence against replacement or
@@ -645,7 +643,6 @@ const run = async (
                 }finally{if(ownsRun(store,lease)&&!lease.signal.aborted){structureRepair?.current();await persistCheckpoint(pending);}}
             }}))];
         }
-        if (!streamOverride) await ensureCloudAiConsent(store.getState().settings.provider);
         await persistCheckpoint(null);
         await awaitOwned(agent.prompt([structureRepair?.prompt ?? 'Start the next governed stage. Continue until all stages are complete.', confirmedHeaderGuidance].filter(Boolean).join('\n\n')), store, lease);
         if (controller.signal.aborted) throw controller.signal.reason;
@@ -708,9 +705,7 @@ const run = async (
     } catch (error) {
         if (error instanceof StructureRepairPreparationError) repairPreparationFailure = error.progress;
         errorMessage = sanitizeError(error);
-        // A declined consent prompt mentions the provider, so classify it before the provider heuristic.
-        cloudConsentDeclined = (error as { code?: unknown } | null)?.code === 'cloud_ai_consent_declined';
-        providerFailure ||= !headerGateBlocked && !cloudConsentDeclined && isInitialAnalysisProviderFailure(error);
+        providerFailure ||= !headerGateBlocked && isInitialAnalysisProviderFailure(error);
         status = repairPreparationFailure?.state === 'cancelled' || !ownsRun(store, lease) || (controller.signal.aborted && (request.signal?.aborted || activeEntry.cancelledByUser || (controller.signal.reason as Error)?.name === 'AbortError')) ? 'cancelled'
             : qualified && !providerFailure && (executorPreparation?.task.blockedReason || /^(tool_no_progress|task_budget_exhausted|initial_[a-z_]+)/.test(errorMessage)) ? 'blocked'
                 : !executorPreparation && results.length > 0 ? 'degraded' : 'failed';
@@ -802,8 +797,7 @@ const run = async (
         initialAnalysisStatus: status === 'cancelled'||status==='blocked' ? 'paused'
             : noUsableResults || status === 'failed' ? 'error'
                 : status === 'completed' ? 'ready' : 'degraded',
-        initialAnalysisFailureKind: cloudConsentDeclined ? 'cloud_consent_declined'
-            : providerFailure ? 'provider'
+        initialAnalysisFailureKind: providerFailure ? 'provider'
             : noUsableResults || status === 'failed' ? 'analysis' : null,
     });
     if (noUsableResults && store.getState().pipelineOutcome?.canAutoAnalyze === false

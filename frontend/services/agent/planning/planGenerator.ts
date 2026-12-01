@@ -141,13 +141,12 @@ const scoreDeterministicMetric = (
 // Timeout is now handled by streamGenerateText's activity-aware idle timer.
 // PlanGenerationTimeoutError / raceWithPlanTimeout removed — see INFRA-105.
 import { isProviderTimeoutError } from '../../ai/streamGenerateText';
-import { CloudAiConsentDeclinedError } from '../../privacy/cloudAiConsent';
 
-// Abort and declined cloud consent are user decisions, so topic planning must not hide them behind
+// Abort is a user decision, so topic planning must not hide it behind
 // the deterministic fallback. Every other provider failure (HTTP 413, schema errors, empty output)
 // is recoverable by planning from the deterministic topics instead.
 const isNonRecoverableTopicError = (error: unknown, abortSignal?: AbortSignal): boolean =>
-    isRuntimeAbortError(error, abortSignal) || error instanceof CloudAiConsentDeclinedError;
+    isRuntimeAbortError(error, abortSignal);
 
 const describeTopicError = (error: unknown): string => (
     error instanceof Error ? `${error.name}: ${error.message}` : String(error)

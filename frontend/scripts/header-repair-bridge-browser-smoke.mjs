@@ -22,8 +22,6 @@ try{for(const scenario of (process.env.SCENARIOS??'success,successB,value,neithe
  s.setState({isReportBoundaryConfirmModalOpen:true,isAsideVisible:true});},scenario);
  const dialog=page.getByRole('dialog',{name:'Review structural interpretations'});await dialog.waitFor();await dialog.getByRole('button',{name:`Choose ${scenario==='successB'?'B':'A'} — confirm meaning`,exact:true}).click();
  await dialog.getByRole('button',{name:'Continue repair and validation',exact:true}).click();
- // Synthetic-only consent interaction: provider is locally stubbed and all external traffic blocked.
- await page.getByRole('button',{name:'Allow and continue',exact:true}).click();
  if(scenario==='cancel'||scenario==='stale'){
   await page.waitForFunction(()=>typeof window.__releaseProvider==='function');
   if(scenario==='cancel'){await page.getByRole('button',{name:'Inspect task',exact:true}).click();await page.getByRole('button',{name:'Stop task',exact:true}).click();}

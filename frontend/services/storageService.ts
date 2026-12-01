@@ -3,7 +3,7 @@
 export { saveAgentMemoryRun, getAgentMemoryRuns, getLatestAgentMemoryRun, saveReportArtifactRecord, getReportArtifactRecord } from './storage/agentMemory';
 export { STORAGE_DB_VERSION, CLOUD_AI_CONSENTS_STORE_NAME, DATASET_LINEAGE_STORE_NAME, LOCAL_DIAGNOSTICS_STORE_NAME, CURRENT_SESSION_KEY, StorageOperationError, getStorageDatabase, openStorageDatabase } from './storage/connection';
 export type { StorageDatabase } from './storage/connection';
-export { getCloudAiConsent, saveCloudAiConsent, pruneExpiredLocalDiagnostics, saveLocalDiagnostic, getRecentLocalDiagnostics } from './storage/consentDiagnostics';
+export { pruneExpiredLocalDiagnostics, saveLocalDiagnostic, getRecentLocalDiagnostics } from './storage/consentDiagnostics';
 export { clearAllLocalBrowserData, __resetStorageClearStateForTests } from './storage/localDataClear';
 export type { IncompleteLocalDataStore, ClearAllLocalBrowserDataResult } from './storage/localDataClear';
 export { saveOriginalData, getOriginalData, deleteOriginalData, getDatasetLineage, getDatasetVersionSnapshot } from './storage/originalData';

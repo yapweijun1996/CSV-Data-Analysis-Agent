@@ -25,7 +25,6 @@ if (!existsSync(`${root}dist/index.html`)) {
 }
 
 const suite = [
-    ['local-preview', 'local-preview-browser-smoke.mjs'],
     ['unit-guard', 'unit-guard-browser-smoke.mjs'],
     ['upload-review-privacy', 'upload-review-privacy-browser-smoke.mjs'],
     ['production-startup', 'production-startup-browser-smoke.mjs'],

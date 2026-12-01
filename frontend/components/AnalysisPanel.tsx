@@ -33,8 +33,6 @@ import { tallyResearchQuestions } from '../services/agent/runtime/dataResearchCo
 import { resolveSeriesMeasure } from '../services/agent/planning/seriesMeasureGuard';
 import { DEFAULT_AUTO_ANALYSIS_GOAL } from '../services/agent/analysisDefaults';
 import { hasOpenableLatestReport, isLatestReportPartial, resolveLatestReportBlockedInfo } from '../services/reporting/reportArtifactManifest';
-import { forgetCloudAiConsentDecline } from '../services/privacy/cloudAiConsent';
-import { getPreferredAnalysisDataset } from '../services/agent/reportStructureState';
 
 import { getStructureReviewReasonText, getTranslation } from '../utils/localization';
 import { getActiveSetAsideSections, getSetAsideRowCounts } from '../utils/setAsideTables';
@@ -43,7 +41,7 @@ const AnalysisPanelComponent: React.FC = () => {
     const _renderT0 = performance.now(); // PERF-309 diagnostic
     // PERF-303: Full aiTaskStatus object moved to AnalysisStatusSection (independent subscription).
     // Only aiTaskDone (boolean) is kept here for conditional rendering logic.
-    const { cards, finalSummary, finalSummaryProvenance, isGeneratingReport, isBusy, language, reportTemplate, setReportTemplate, reportGenerationProgress, aiTaskDone, cleaningRun, isSpreadsheetVisible, resumeCleaningRun, restartCleaningRun, handleInitialAnalysis, confirmedAnalysisGoal, generateAnalystReport, cancelReportGeneration, openLatestAnalystReport, exportLatestAnalystReportPdf, csvData, canonicalCsvData, rawCsvData, reportContextResolution, reportStructureResolution, pipelineOutcome, initialAnalysisFailureKind, rawIntakeIr, columnProfiles, dataPreparationPlan, runWorkspaceDataQuery, setIsSpreadsheetVisible, addProgress, handleShowCardFromChat, setIsDataPreparationModalOpen, setIsReportBoundaryConfirmModalOpen, setIsSettingsModalOpen, currentDatasetId, provider, hasLatestAnalystReport, reportBlockedInfo, isReportPartial, initialAnalysisStatus, latestAnalysisSession, visibleAnalysisTrace, storeResultsViewMode, setStoreResultsViewMode, canonicalBuildMeta, openLocalDataPreview, localPreviewDataset } = useAppStore(
+    const { cards, finalSummary, finalSummaryProvenance, isGeneratingReport, isBusy, language, reportTemplate, setReportTemplate, reportGenerationProgress, aiTaskDone, cleaningRun, isSpreadsheetVisible, resumeCleaningRun, restartCleaningRun, handleInitialAnalysis, confirmedAnalysisGoal, generateAnalystReport, cancelReportGeneration, openLatestAnalystReport, exportLatestAnalystReportPdf, csvData, canonicalCsvData, rawCsvData, reportContextResolution, reportStructureResolution, pipelineOutcome, initialAnalysisFailureKind, rawIntakeIr, columnProfiles, dataPreparationPlan, runWorkspaceDataQuery, setIsSpreadsheetVisible, addProgress, handleShowCardFromChat, setIsDataPreparationModalOpen, setIsReportBoundaryConfirmModalOpen, setIsSettingsModalOpen, currentDatasetId, provider, hasLatestAnalystReport, reportBlockedInfo, isReportPartial, initialAnalysisStatus, latestAnalysisSession, visibleAnalysisTrace, storeResultsViewMode, setStoreResultsViewMode, canonicalBuildMeta } = useAppStore(
         (state: AppStore) => ({
             cards: state.analysisCards,
             finalSummary: state.finalSummary,
@@ -95,8 +93,6 @@ const AnalysisPanelComponent: React.FC = () => {
             storeResultsViewMode: state.resultsViewMode ?? 'simple',
             setStoreResultsViewMode: state.setResultsViewMode,
             canonicalBuildMeta: state.canonicalBuildMeta ?? null,
-            openLocalDataPreview: state.openLocalDataPreview,
-            localPreviewDataset: getPreferredAnalysisDataset(state),
         }),
         shallow
     );
@@ -194,10 +190,6 @@ const AnalysisPanelComponent: React.FC = () => {
             } else {
                 setIsDataPreparationModalOpen(true);
             }
-        } else if (kind === 'enable_cloud_ai') {
-            // The decline is remembered for this session; forget it so the retry asks for consent again.
-            if (currentDatasetId) forgetCloudAiConsentDecline(currentDatasetId, provider);
-            void retryAnalysis();
         } else if (kind === 'recover_provider' || kind === 'retry_analysis') {
             void retryAnalysis();
         } else if (kind === 'review_evidence') {
@@ -221,9 +213,8 @@ const AnalysisPanelComponent: React.FC = () => {
             && (cleaningRun.status !== 'idle' && (cleaningRun.status !== 'completed' || dataPreparationPlan?.sqlPrecheck?.status === 'blocked' || dataPreparationPlan?.sqlPrecheck?.status === 'warning'))
             && !isSpreadsheetVisible
             && !analysisAlreadyStarted
-            // Cleaning cannot continue without the provider or the cloud AI consent; the next step covers both.
+            // Cleaning cannot continue without the provider; the next step covers it.
             && initialAnalysisFailureKind !== 'provider'
-            && initialAnalysisFailureKind !== 'cloud_consent_declined'
             // Continue/Restart cannot succeed before the structure is confirmed; the next step asks for that.
             && !structureReviewPending
             // The step tracker already shows preparation progress while the analysis runs.
@@ -236,7 +227,6 @@ const AnalysisPanelComponent: React.FC = () => {
         const analysisComplete = analysisTerminal && completionGate.status === 'complete';
         // Nothing to show yet: hide the results controls and reserve the space with placeholders.
         const analysisRunning = !analysisTerminal && cards.length === 0 && !aiTaskDone;
-        const needsCloudAiConsent = initialAnalysisFailureKind === 'cloud_consent_declined';
         // Import and shape-verification blocks cannot be confirmed away, but the boundary dialog is still the
         // place to inspect and adjust them, so they must not end in a dead end.
         const structureBlocked = structureReviewPending
@@ -250,7 +240,7 @@ const AnalysisPanelComponent: React.FC = () => {
             && isRetryableOutcomeBlock(pipelineOutcome);
         const needsEvidenceReview = completionGate.status === 'blocked'
             && !needsStructureRepair && !needsProviderRecovery && !needsAnalysisRetry;
-        const nextStepKind = resolveNextStepKind({ needsCloudAiConsent, needsStructureRepair, needsProviderRecovery, needsAnalysisRetry, needsEvidenceReview });
+        const nextStepKind = resolveNextStepKind({ needsStructureRepair, needsProviderRecovery, needsAnalysisRetry, needsEvidenceReview });
         // The check behind a block, in plain words; the internal code never reaches this text.
         const blockedOutcomeDetail = (nextStepKind === 'repair_structure' || nextStepKind === 'retry_analysis')
             && pipelineOutcome?.reasonCode && pipelineOutcome.canAutoAnalyze === false
@@ -259,7 +249,7 @@ const AnalysisPanelComponent: React.FC = () => {
         // The detailed view has nothing to show without cards, so a blocked run keeps its action there too.
         const showBlockedNextStepWithoutCards = cards.length === 0
             && (nextStepKind === 'repair_structure' || nextStepKind === 'retry_analysis'
-                || nextStepKind === 'recover_provider' || nextStepKind === 'enable_cloud_ai');
+                || nextStepKind === 'recover_provider');
         const showHeadlineSections = aiTaskDone;
         // The button counts the cards under review only; a verified card is not one of them.
         const reviewCardCount = (credibilitySummary?.caveatedCount ?? 0) + (credibilitySummary?.weakCount ?? 0);
@@ -351,9 +341,7 @@ const nextStepNode = (analysisTerminal && (resultsViewMode === 'simple' || showB
                             disabled={isRetryingAnalysis || isBusy || (nextStepKind === 'report' && (isGeneratingReport || isSimpleReportBlocked))}
                             blockedTitle={isSimpleReportBlocked ? getTranslation('report_blocked_title', language) : undefined}
                             onPrimaryAction={() => handleNextStepAction(nextStepKind)}
-                            onViewLocalData={needsCloudAiConsent && localPreviewDataset && getCsvDataRowCount(localPreviewDataset) > 0
-                                ? openLocalDataPreview : undefined}
-                            onChangeProvider={(nextStepKind === 'recover_provider' || nextStepKind === 'enable_cloud_ai') && shouldAllowSettingsSurface()
+                            onChangeProvider={nextStepKind === 'recover_provider' && shouldAllowSettingsSurface()
                                 ? () => setIsSettingsModalOpen?.(true)
                                 : undefined}
                         />

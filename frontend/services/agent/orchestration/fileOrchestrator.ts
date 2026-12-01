@@ -18,7 +18,6 @@ import { DUCKDB_INIT_TIMEOUT_MS } from '../../duckdb/queryEngine';
 import { duckDbWorkerClient } from '../../workers/duckDbWorkerClient';
 import { DEFAULT_AUTO_ANALYSIS_GOAL } from '../analysisDefaults';
 import { getPreferredAnalysisDataset } from '../reportStructureState';
-import { hasDeclinedCloudAiConsent } from '../../privacy/cloudAiConsent';
 import { isInitialAnalysisProviderFailure } from '../runtime/pi/initialAnalysisFailure';
 import { persistCurrentAppSessionSnapshot } from '../../persistence/currentSessionPersistence';
 import { replayDatasetBundlePrograms } from '../../data/datasetBundleReplay';
@@ -587,55 +586,7 @@ export async function* orchestrateFileUpload(
     // FIX: `isApiKeySet` is not a property on the store state. It must be derived from the `settings` object.
     const settings = getState().settings;
 
-    if (hasDeclinedCloudAiConsent(datasetId, settings.provider)) {
-        const message = getTranslation('cloud_ai_local_only_message', settings.language);
-        setState(prev => ({
-            initialAnalysisStatus: 'degraded',
-            initialAnalysisFailureKind: 'cloud_consent_declined',
-            cleaningRun: {
-                ...createCleaningRun(),
-                // Cloud analysis never started, so this is an idle import
-                // placeholder rather than an interrupted cleaning run.
-                status: 'idle',
-                lastError: message,
-                userFacingMessage: message,
-            },
-            chatHistory: [
-                ...prev.chatHistory,
-                createChatMessage({
-                    sender: 'ai',
-                    text: message,
-                    timestamp: new Date(),
-                    type: 'ai_message',
-                }),
-            ],
-        }));
-        updateAgentTaskStatus(store, {
-            status: 'done',
-            title: 'Local import ready',
-            subtitle: message,
-            totalSteps: 1,
-            currentStep: 1,
-        });
-        try {
-            if (!dataForAnalysis.backing?.ephemeral) {
-                await persistOriginalSnapshot();
-                await persistCurrentAppSessionSnapshot(getState(), { store, scope });
-            }
-        } catch (error) {
-            const persistenceMessage = 'Local import is ready, but automatic recovery could not be saved. Keep this tab open or retry the import.';
-            getState().addProgress(persistenceMessage, 'warning');
-            emitAgentEvent(store, {
-                phase: 'file',
-                step: 'local_import_persistence',
-                status: 'error',
-                message: persistenceMessage,
-                detail: {
-                    error: error instanceof Error ? error.message : String(error),
-                },
-            });
-        }
-    } else if (isProviderConfigured(settings)) {
+    if (isProviderConfigured(settings)) {
         runPostImportPipeline(store, datasetId, persistOriginalSnapshot);
     } else {
         setState(prev => ({

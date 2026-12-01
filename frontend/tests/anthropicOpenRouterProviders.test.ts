@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { generateText } from 'ai';
 import type { Settings } from '../types';
 
-vi.mock('../services/privacy/cloudAiConsent', () => ({ ensureCloudAiConsent: vi.fn(async () => undefined) }));
 
 const { createProviderModel, resolveProviderApiKey, isProviderConfigured, resolveModelContextProfile } =
     await import('../services/ai/providerConfig');

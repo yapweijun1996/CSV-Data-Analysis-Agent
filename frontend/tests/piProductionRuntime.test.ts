@@ -7,11 +7,10 @@ import { createAssistantMessageEventStream, type AssistantMessage } from '@earen
 import type { StreamFn } from '@earendil-works/pi-agent-core';
 import { resolvePiModel, resolvePiThinkingLevel } from '../services/agent/runtime/pi/piProvider';
 
-const { persistMock, memoryMock, consentMock, finalizeMock, stageMock, actionMock, gateMock } = vi.hoisted(() => ({
+const { persistMock, memoryMock, finalizeMock, stageMock, actionMock, gateMock } = vi.hoisted(() => ({
     gateMock: vi.fn(),
     persistMock: vi.fn(async () => true),
     memoryMock: vi.fn(async () => []),
-    consentMock: vi.fn(async () => undefined),
     finalizeMock: vi.fn(),
     stageMock: vi.fn(),
     actionMock: vi.fn(),
@@ -22,9 +21,6 @@ vi.mock('../services/persistence/currentSessionPersistence', () => ({
 }));
 vi.mock('../services/agent/memory/followUpMemory', () => ({
     readAppFollowUpMemory: memoryMock,
-}));
-vi.mock('../services/privacy/cloudAiConsent', () => ({
-    ensureCloudAiConsent: consentMock,
 }));
 vi.mock('../services/agent/runtime/runtimeFinalize', () => ({
     finalizeRuntimeOutcome: finalizeMock,
@@ -210,7 +206,6 @@ describe('Pi production runtime', () => {
                 eventDetail: { runtimeOwner: 'pi' },
             }),
         }));
-        expect(consentMock).not.toHaveBeenCalled();
     });
 
     it('exposes card creation only for an explicit card turn', () => {
@@ -528,19 +523,6 @@ describe('Pi production runtime', () => {
         expect(result.status).toBe('failed');
         expect(store.getState().activeAgentTask.status).toBe('failed');
         expect(store.getState().initialAnalysisFailureKind).toBe('provider');
-        localStorage.removeItem('pi-initial-analysis-v1:session-1');
-    });
-    it('records a declined cloud AI consent instead of a provider failure', async () => {
-        const store = createStore();
-        consentMock.mockRejectedValueOnce(Object.assign(
-            new Error('Cloud AI processing was not authorized for this dataset and provider.'),
-            { code: 'cloud_ai_consent_declined' },
-        ));
-        const result = await runPiInitialAnalysis({ appSessionId: 'session-1', datasetId: 'dataset-1', datasetVersion: 'version-1',
-            researchGoal: 'Find patterns.', provider: { provider: 'openai', modelId: 'mock' } }, store as never);
-        expect(consentMock).toHaveBeenCalledOnce();
-        expect(result.status).toBe('failed');
-        expect(store.getState().initialAnalysisFailureKind).toBe('cloud_consent_declined');
         localStorage.removeItem('pi-initial-analysis-v1:session-1');
     });
     it.each(['stop','switch'] as const)('fences prepared stage wait after %s and protects a newer run',async action=>{

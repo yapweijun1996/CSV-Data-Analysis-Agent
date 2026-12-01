@@ -73,19 +73,6 @@ export interface SensitiveDataWarning {
     sampleMatchCount: number;
 }
 
-export interface CloudAiConsentRequest {
-    datasetId: string;
-    provider: CloudAiProvider;
-    disclosureVersion: string;
-    consentScope?: 'provider' | 'sensitive_dataset';
-    sensitiveDataWarning?: SensitiveDataWarning | null;
-}
-
-export interface CloudAiConsentRecord extends CloudAiConsentRequest {
-    key: string;
-    grantedAt: string;
-}
-
 export type AppView = 'file_upload' | 'analysis_dashboard';
 export type VectorMemoryState = 'cold' | 'queued' | 'initializing' | 'ready' | 'error';
 export type VectorMemoryTrigger = 'memory_panel' | 'followup_chat' | 'explicit_user_action';
@@ -95,8 +82,7 @@ export interface PendingVectorMemoryDoc {
     metadata?: VectorStoreDocumentMetadata;
 }
 export type InitialAnalysisStatus = 'idle' | 'running' | 'ready' | 'degraded' | 'paused' | 'error';
-/** `cloud_consent_declined` means cloud analysis never started because the user chose local processing only. */
-export type InitialAnalysisFailureKind = 'provider' | 'analysis' | 'cloud_consent_declined';
+export type InitialAnalysisFailureKind = 'provider' | 'analysis';
 export type InitialAnalysisTrigger = 'automatic' | 'manual';
 export type InitialAnalysisReasonCode =
     | 'parse_errors'

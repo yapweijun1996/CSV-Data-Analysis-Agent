@@ -5,10 +5,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../services/privacy/cloudAiConsent', async importOriginal => ({
-    ...(await importOriginal() as Record<string, unknown>),
-    ensureCloudAiConsent: vi.fn(async () => undefined),
-}));
 vi.mock('../services/pwa/networkAvailability', async importOriginal => ({
     ...(await importOriginal() as Record<string, unknown>),
     waitForCloudAiConnectivity: vi.fn(async () => undefined),

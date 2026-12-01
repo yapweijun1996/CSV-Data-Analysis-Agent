@@ -61,9 +61,9 @@ describe('real semantic review UI and host actions', () => {
         expect(useAppStore.getState().csvData).toBe(data);
         expect(refresh).not.toHaveBeenCalled();
     });
-    it('exposes local semantic review even without a provisional report boundary or cloud consent', async () => {
+    it('exposes local semantic review even without a provisional report boundary', async () => {
         await setup();
-        useAppStore.setState({ reportStructureResolution: null, isReportBoundaryConfirmModalOpen: false, initialAnalysisFailureKind: 'cloud_consent_declined' });
+        useAppStore.setState({ reportStructureResolution: null, isReportBoundaryConfirmModalOpen: false, initialAnalysisFailureKind: null });
         render(<><StructureRepairEntry /><ReportBoundaryConfirmModal /></>);
         fireEvent.click(screen.getByRole('button', { name: 'Review structural interpretations' }));
         expect(await screen.findByRole('button', { name: 'Choose A — confirm meaning' })).toBeInTheDocument();

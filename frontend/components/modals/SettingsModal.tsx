@@ -42,7 +42,6 @@ import { IconCheck } from '../../icons/IconCheck';
 import { IconLoadingSpinner } from '../../icons/IconLoadingSpinner';
 import { clearAllLocalBrowserData } from '../../services/storageService';
 import type { IncompleteLocalDataStore } from '../../services/storageService';
-import { clearCloudAiConsentRuntimeDecisions } from '../../services/privacy/cloudAiConsent';
 import { usePwaLifecycle } from '../../hooks/usePwaLifecycle';
 import { refreshPwaStorageEstimate } from '../../services/pwa/pwaManager';
 import { AgentSkillsSection } from './AgentSkillsSection';
@@ -239,7 +238,6 @@ export const SettingsModal: React.FC = () => {
         setClearLocalDataError(false);
         setIncompleteStores([]);
         try {
-            clearCloudAiConsentRuntimeDecisions();
             const result = await clearAllLocalBrowserData();
             if (result.incompleteStores.length > 0) {
                 setIncompleteStores(result.incompleteStores);

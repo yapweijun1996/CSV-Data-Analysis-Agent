@@ -3,10 +3,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ColumnProfile, CsvRow } from '../types';
 
-vi.mock('../services/privacy/cloudAiConsent', async importOriginal => ({
-    ...(await importOriginal() as Record<string, unknown>),
-    ensureCloudAiConsent: vi.fn(async () => undefined),
-}));
 vi.mock('../services/pwa/networkAvailability', async importOriginal => ({
     ...(await importOriginal() as Record<string, unknown>),
     waitForCloudAiConnectivity: vi.fn(async () => undefined),

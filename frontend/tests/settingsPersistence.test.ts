@@ -388,7 +388,7 @@ describe('settings persistence during init', () => {
                     },
                     chatHistory: [],
                     initialAnalysisStatus: 'degraded',
-                    initialAnalysisFailureKind: 'cloud_consent_declined',
+                    initialAnalysisFailureKind: 'cloud_consent_declined' as never,
                     cleaningRun: {
                         runId: 'run-legacy-local-only',
                         status: 'paused',

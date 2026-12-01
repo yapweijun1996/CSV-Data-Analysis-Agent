@@ -1,32 +1,5 @@
-import type { CloudAiConsentRecord, LocalDiagnosticRecord } from '../../types';
-import { CLOUD_AI_CONSENTS_STORE_NAME, LOCAL_DIAGNOSTICS_STORE_NAME, StorageOperationError, runWithIndexedDbReconnect } from './connection';
-
-export const getCloudAiConsent = async (
-    key: string,
-): Promise<CloudAiConsentRecord | null> => {
-    try {
-        const record = await runWithIndexedDbReconnect(db =>
-            db.get(CLOUD_AI_CONSENTS_STORE_NAME, key),
-        );
-        return record ?? null;
-    } catch (error) {
-        console.error('Failed to read cloud AI consent from IndexedDB:', error);
-        throw new StorageOperationError('getCloudAiConsent', error);
-    }
-};
-
-export const saveCloudAiConsent = async (
-    record: CloudAiConsentRecord,
-): Promise<void> => {
-    try {
-        await runWithIndexedDbReconnect(db =>
-            db.put(CLOUD_AI_CONSENTS_STORE_NAME, record),
-        );
-    } catch (error) {
-        console.error('Failed to save cloud AI consent to IndexedDB:', error);
-        throw new StorageOperationError('saveCloudAiConsent', error);
-    }
-};
+import type { LocalDiagnosticRecord } from '../../types';
+import { LOCAL_DIAGNOSTICS_STORE_NAME, StorageOperationError, runWithIndexedDbReconnect } from './connection';
 
 export const pruneExpiredLocalDiagnostics = async (
     now = Date.now(),

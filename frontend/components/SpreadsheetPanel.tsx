@@ -289,7 +289,7 @@ export const SpreadsheetPanel: React.FC<SpreadsheetPanelProps> = ({ isVisible })
                         </div>
                     )}
 
-                    {cleaningRun && cleaningRun.status !== 'completed' && initialAnalysisFailureKind !== 'provider' && initialAnalysisFailureKind !== 'cloud_consent_declined' && !structureReviewPending && (
+                    {cleaningRun && cleaningRun.status !== 'completed' && initialAnalysisFailureKind !== 'provider' && !structureReviewPending && (
                         <CleaningRunBanner
                             cleaningRun={cleaningRun}
                             onContinue={() => void resumeCleaningRun()}

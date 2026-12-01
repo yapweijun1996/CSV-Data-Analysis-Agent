@@ -7,7 +7,7 @@ import { chromium } from '@playwright/test';
 // For each viewport x colour scheme it opens the real dialogs and asserts: inside the viewport, no
 // horizontal overflow, header/footer pinned while the body scrolls, focus trapped, Escape closes.
 // Screenshots go to argv[3] or $E2E_OUTPUT_DIR (default: a temp dir) so a human can diff them after a failure.
-// No provider/network access: every non-local request is aborted; consent uses "local processing only".
+// No provider/network access: every non-local request is aborted; the app has no AI consent gate.
 const base = process.argv[2] ?? 'http://127.0.0.1:4191';
 assert.equal(new URL(base).hostname, '127.0.0.1');
 const output = process.argv[3] ?? process.env.E2E_OUTPUT_DIR ?? await mkdtemp('/tmp/dialog-frames-');
@@ -108,11 +108,8 @@ try {
             await page.getByRole('button', { name: /Report problem/i }).first().click();
             await verifyDialog(page, `${tag}-report-problem`, /Report a problem/, { expectFooter: true });
 
-            // Real upload -> consent dialog -> local processing only -> structure repair review.
+            // Real upload -> structure repair review. Any outbound request is aborted by the route above.
             await page.locator('input[type=file]').first().setInputFiles(fixture);
-            await verifyDialog(page, `${tag}-cloud-consent`, /Allow this AI provider/, { expectFooter: true, escapeCloses: false });
-            // Allowing the provider only moves the flow on; any outbound request is aborted by the route above.
-            await page.getByRole('button', { name: /Allow and continue/ }).click();
             await verifyDialog(page, `${tag}-structure-repair`, /Review and repair data structure/, { expectFooter: true, escapeCloses: false });
             await page.getByRole('button', { name: 'Cancel' }).first().click();
 

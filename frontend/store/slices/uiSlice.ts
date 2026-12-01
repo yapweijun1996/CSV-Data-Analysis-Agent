@@ -1,9 +1,7 @@
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import type { StateCreator } from 'zustand';
 import type { AppStore } from '../useAppStore';
-import type { CloudAiConsentRequest, CsvData, CsvRow } from '../../types';
-import { getPreferredAnalysisDataset } from '../../services/agent/reportStructureState';
-import { getCsvDataRowCount } from '../../utils/datasetId';
+import type { CsvData, CsvRow } from '../../types';
 import {
     shouldAllowAgentThinkingSurface,
     shouldAllowDatabaseSurface,
@@ -13,10 +11,6 @@ import {
     shouldAllowWorkflowSurface,
     shouldAllowWorkspaceSurface,
 } from '../../config/runtimeConfig';
-import {
-    buildCloudAiConsentKey,
-    grantCloudAiConsent,
-} from '../../services/privacy/cloudAiConsent';
 
 const MIN_ASIDE_WIDTH = 320;
 const MAX_ASIDE_WIDTH = 800;
@@ -32,7 +26,6 @@ export interface IUISlice {
     isDatabaseModalOpen: boolean;
     /** Live UI intent only; never persisted or a candidate/commit authority. */
     localDataPreviewRequest: { dataset: CsvData; sessionId: string } | null;
-    openLocalDataPreview: () => void;
     isWorkspaceModalOpen: boolean;
     isDataPreparationModalOpen: boolean;
     isDebugLogsModalOpen: boolean;
@@ -40,8 +33,6 @@ export interface IUISlice {
     isAgentModalOpen: boolean;
     isReportBoundaryConfirmModalOpen: boolean;
     isApiKeyRequiredModalOpen: boolean;
-    pendingCloudAiConsent: CloudAiConsentRequest | null;
-    cloudAiConsentError: string | null;
     isResizing: boolean;
     /** Transient: precomputed aggregate rows from GroupByTest, consumed by executeAggregateTableAction. */
     pendingPrecomputedCardData: CsvRow[] | null;
@@ -60,22 +51,7 @@ export interface IUISlice {
     setIsAgentModalOpen: (isOpen: boolean) => void;
     setIsReportBoundaryConfirmModalOpen: (isOpen: boolean) => void;
     setIsApiKeyRequiredModalOpen: (isOpen: boolean) => void;
-    requestCloudAiConsent: (request: CloudAiConsentRequest) => Promise<boolean>;
-    resolveCloudAiConsent: (granted: boolean) => Promise<void>;
 }
-
-interface PendingCloudAiConsentCoordinator {
-    key: string;
-    promise: Promise<boolean>;
-    resolve: (granted: boolean) => void;
-}
-
-let pendingConsentCoordinator: PendingCloudAiConsentCoordinator | null = null;
-
-export const __resetPendingCloudAiConsentForTests = (): void => {
-    pendingConsentCoordinator?.resolve(false);
-    pendingConsentCoordinator = null;
-};
 
 export const createUISlice: StateCreator<AppStore, [], [], IUISlice> = (set, get) => ({
     // Show the Assistant by default on desktop. Keep the full-screen mobile
@@ -104,8 +80,6 @@ export const createUISlice: StateCreator<AppStore, [], [], IUISlice> = (set, get
     isAgentModalOpen: false,
     isReportBoundaryConfirmModalOpen: false,
     isApiKeyRequiredModalOpen: false,
-    pendingCloudAiConsent: null,
-    cloudAiConsentError: null,
     isResizing: false,
     pendingPrecomputedCardData: null,
     setResultsViewMode: (mode) => {
@@ -145,12 +119,6 @@ export const createUISlice: StateCreator<AppStore, [], [], IUISlice> = (set, get
     setIsSettingsModalOpen: (isOpen) => set({ isSettingsModalOpen: isOpen ? shouldAllowSettingsSurface() : false }),
     setIsHistoryPanelOpen: (isOpen) => set({ isHistoryPanelOpen: isOpen }),
     setIsDatabaseModalOpen: (isOpen) => set({ isDatabaseModalOpen: isOpen ? shouldAllowDatabaseSurface() : false, localDataPreviewRequest: null }),
-    openLocalDataPreview: () => {
-        const state = get(), dataset = getPreferredAnalysisDataset(state);
-        if (!shouldAllowDatabaseSurface() || !dataset || getCsvDataRowCount(dataset) < 1 || state.isBusy
-            || state.initialAnalysisFailureKind !== 'cloud_consent_declined') return;
-        set({ isDatabaseModalOpen: true, localDataPreviewRequest: { dataset, sessionId: state.sessionId } });
-    },
     setIsWorkspaceModalOpen: (isOpen) => set({ isWorkspaceModalOpen: isOpen ? shouldAllowWorkspaceSurface() : false }),
     setIsDataPreparationModalOpen: (isOpen) => set({ isDataPreparationModalOpen: isOpen ? shouldAllowWorkflowSurface() : false }),
     setIsDebugLogsModalOpen: (isOpen) => set({ isDebugLogsModalOpen: isOpen ? shouldAllowLogsSurface() : false }),
@@ -158,54 +126,4 @@ export const createUISlice: StateCreator<AppStore, [], [], IUISlice> = (set, get
     setIsAgentModalOpen: (isOpen) => set({ isAgentModalOpen: isOpen ? shouldAllowAgentThinkingSurface() : false }),
     setIsReportBoundaryConfirmModalOpen: (isOpen) => set({ isReportBoundaryConfirmModalOpen: isOpen }),
     setIsApiKeyRequiredModalOpen: (isOpen) => set({ isApiKeyRequiredModalOpen: isOpen }),
-    requestCloudAiConsent: (request) => {
-        const key = buildCloudAiConsentKey(request);
-        if (pendingConsentCoordinator?.key === key) {
-            return pendingConsentCoordinator.promise;
-        }
-        pendingConsentCoordinator?.resolve(false);
-
-        let resolveConsent!: (granted: boolean) => void;
-        const promise = new Promise<boolean>(resolve => {
-            resolveConsent = resolve;
-        });
-        pendingConsentCoordinator = {
-            key,
-            promise,
-            resolve: resolveConsent,
-        };
-        set({
-            pendingCloudAiConsent: request,
-            cloudAiConsentError: null,
-        });
-        return promise;
-    },
-    resolveCloudAiConsent: async (granted) => {
-        const coordinator = pendingConsentCoordinator;
-        if (!coordinator) return;
-
-        if (granted) {
-            try {
-                const request = get().pendingCloudAiConsent;
-                if (!request) {
-                    throw new Error('The pending cloud AI consent request is unavailable.');
-                }
-                await grantCloudAiConsent(request);
-            } catch (error) {
-                set({
-                    cloudAiConsentError: error instanceof Error
-                        ? error.message
-                        : 'Cloud AI consent could not be saved.',
-                });
-                return;
-            }
-        }
-
-        pendingConsentCoordinator = null;
-        set({
-            pendingCloudAiConsent: null,
-            cloudAiConsentError: null,
-        });
-        coordinator.resolve(granted);
-    },
 });

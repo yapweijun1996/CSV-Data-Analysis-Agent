@@ -24,7 +24,7 @@ describe('ImportProgressCard', () => {
         expect(screen.getByText('Preparing singapore-hdb-resale-prices.csv')).toBeTruthy();
         expect(screen.getByRole('status').textContent).toContain('loading the original CSV');
         expect(screen.getByText('Processed locally')).toBeTruthy();
-        expect(screen.getByText('AI protected')).toBeTruthy();
+        expect(screen.getByText('AI provider')).toBeTruthy();
     });
 
     it('marks upload done, the current stage active and later stages waiting', () => {

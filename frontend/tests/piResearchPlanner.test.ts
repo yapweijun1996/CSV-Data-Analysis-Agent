@@ -6,9 +6,6 @@ vi.mock('../services/agent/monitoring/agentMonitor', () => ({
     emitAgentEvent: vi.fn(),
     updateAgentTaskStatus: vi.fn(),
 }));
-vi.mock('../services/privacy/cloudAiConsent', () => ({
-    ensureCloudAiConsent: vi.fn(async () => undefined),
-}));
 
 import { getCurrentAnalysisDatasetVersion } from '../services/agent/artifactProvenance';
 import { runPiResearchPlanner } from '../services/agent/runtime/pi/piResearchPlanner';

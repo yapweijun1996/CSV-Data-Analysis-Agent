@@ -50,7 +50,6 @@ try {
     });
     assert.match(evidence.renderer, /SwiftShader/i);
     await page.locator('input[type=file]').first().setInputFiles({ name: 'synthetic-report.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
-    await page.getByRole('button', { name: 'Use local processing only' }).click();
     const open = () => page.getByRole('button', { name: 'Review structural interpretations', exact: true }).click({ timeout: 60000 });
     await open();
     await page.getByRole('button', { name: 'Choose A — confirm meaning' }).waitFor();

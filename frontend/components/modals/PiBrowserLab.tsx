@@ -210,8 +210,6 @@ export const PiBrowserLab: React.FC<PiBrowserLabProps> = ({ onClose }) => {
                 .map(profile => profile.name);
             if (mode === 'live') {
                 if (!state.settings.openAIApiKey.trim()) throw new Error('Set an OpenAI API key in Settings first.');
-                const { ensureCloudAiConsent } = await import('../../services/privacy/cloudAiConsent');
-                await ensureCloudAiConsent('openai');
             }
             agent = createPiBrowserAgent({
                 mode,

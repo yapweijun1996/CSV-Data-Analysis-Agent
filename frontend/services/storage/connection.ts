@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { Settings, Report, AgentMemoryRun, StoredReportArtifactRecord, CsvData, VectorStoreDocument, DatasetLineageRecord, CloudAiConsentRecord, LocalDiagnosticRecord } from '../../types';
+import type { Settings, Report, AgentMemoryRun, StoredReportArtifactRecord, CsvData, VectorStoreDocument, DatasetLineageRecord, LocalDiagnosticRecord } from '../../types';
 import { DATASET_COMMITS_STORE, type DatasetCommitRecord } from '../../types/datasetCommit';
 import { DATASET_RETENTION_STORE, type DatasetRetainedArtifact } from '../data/datasetRecoveryContract';
 
@@ -48,7 +48,8 @@ export interface MyDB extends DBSchema {
   };
   [CLOUD_AI_CONSENTS_STORE_NAME]: {
     key: string;
-    value: CloudAiConsentRecord;
+    /** Legacy store from the removed AI-provider consent prompt; kept so existing databases upgrade unchanged. */
+    value: { key: string; datasetId: string; provider: Settings['provider'] };
     indexes: {
       'datasetId': string;
       'provider': Settings['provider'];

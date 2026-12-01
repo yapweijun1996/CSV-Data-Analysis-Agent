@@ -268,11 +268,7 @@ describe('diagnostics, consent and maintenance', () => {
         expect(breakdown.stores.some(s => s.storeName === 'reports' && s.recordCount === 1)).toBe(true);
     });
 
-    it('stores cloud AI consent and prunes expired diagnostics, newest first', async () => {
-        expect(await storage.getCloudAiConsent('k')).toBeNull();
-        await storage.saveCloudAiConsent({ key: 'k', datasetId: 'd', provider: 'openai' } as never);
-        expect((await storage.getCloudAiConsent('k'))?.key).toBe('k');
-
+    it('prunes expired diagnostics, newest first', async () => {
         const now = Date.parse('2026-06-01T00:00:00Z');
         const diag = (id: string, recordedAt: string, expiresAt: string) =>
             ({ id, recordedAt, expiresAt, estimatedBytes: 10 } as never);

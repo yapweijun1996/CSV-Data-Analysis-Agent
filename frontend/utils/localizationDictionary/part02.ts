@@ -712,10 +712,10 @@ export const part02: Record<string, TranslationEntry> = {
         'Malay': 'Penyedia AI tidak dapat dihubungi. Sila semak sambungan rangkaian anda.',
     },
     'data_privacy_note': {
-        'English': 'CSV processing is mainly local. Approved prompts, card samples, and query results are sent to your selected AI provider.',
-        'Mandarin': 'CSV 主要在本地处理。经你同意后，提示内容、卡片样本和查询结果会发送给所选 AI 提供方。',
-        'Malay': 'Pemprosesan CSV terutamanya dilakukan secara setempat. Selepas anda bersetuju, arahan, sampel kad dan hasil pertanyaan dihantar kepada penyedia AI yang dipilih.',
-        'Japanese': 'CSV 処理は主にローカルで行われます。同意後、プロンプト、カードのサンプル、クエリ結果が選択した AI プロバイダーに送信されます。',
+        'English': 'CSV processing is mainly local. Prompts, card samples, and query results are sent to your selected AI provider.',
+        'Mandarin': 'CSV 主要在本地处理。提示内容、卡片样本和查询结果会发送给所选 AI 提供方。',
+        'Malay': 'Pemprosesan CSV terutamanya dilakukan secara setempat. Arahan, sampel kad dan hasil pertanyaan dihantar kepada penyedia AI yang dipilih.',
+        'Japanese': 'CSV 処理は主にローカルで行われます。プロンプト、カードのサンプル、クエリ結果が選択した AI プロバイダーに送信されます。',
     },
     'cloud_ai_consent_title': {
         'English': 'Allow this AI provider?',

@@ -4,10 +4,8 @@ import { beforeEach, describe, it, expect, vi } from 'vitest';
 import type { Settings } from '../types';
 
 const {
-    ensureCloudAiConsentMock,
     wrapLanguageModelMock,
 } = vi.hoisted(() => ({
-    ensureCloudAiConsentMock: vi.fn(async () => undefined),
     wrapLanguageModelMock: vi.fn((opts: { model: unknown; middleware: unknown[] }) => opts),
 }));
 
@@ -15,9 +13,6 @@ vi.mock('ai', () => ({
     generateText: vi.fn(),
     wrapLanguageModel: wrapLanguageModelMock,
     extractJsonMiddleware: vi.fn(() => ({})),
-}));
-vi.mock('../services/privacy/cloudAiConsent', () => ({
-    ensureCloudAiConsent: ensureCloudAiConsentMock,
 }));
 
 const responsesFactory = vi.fn((modelId: string) => ({ _type: 'mock_responses_model', modelId }));
@@ -90,24 +85,23 @@ describe('default gateway provider', () => {
         expect(responsesFactory).toHaveBeenCalledWith(DEFAULT_GATEWAY_MODEL);
     });
 
-    it('guards data-bearing model calls with the centralized consent middleware', async () => {
+    it('guards data-bearing model calls with the connectivity middleware', async () => {
         createProviderModel(makeSettings());
         const middleware = wrapLanguageModelMock.mock.calls.at(-1)?.[0].middleware as Array<{
             transformParams?: (input: { params: Record<string, unknown> }) => Promise<Record<string, unknown>>;
         }>;
 
-        await middleware[0]?.transformParams?.({ params: { prompt: 'dataset context' } });
-
-        expect(ensureCloudAiConsentMock).toHaveBeenCalledWith('default');
+        const params = { prompt: 'dataset context' };
+        await expect(middleware[0]?.transformParams?.({ params })).resolves.toBe(params);
+        expect(middleware).toHaveLength(4);
     });
 
-    it('bypasses dataset consent only for an explicit provider connection check', () => {
+    it('skips the connectivity gate only for an explicit provider connection check', () => {
         createProviderModel(makeSettings(), undefined, { requireDataConsent: false });
         const middleware = wrapLanguageModelMock.mock.calls.at(-1)?.[0].middleware;
 
-        // Connection checks skip only consent; diagnostics, response
+        // Connection checks skip only the connectivity gate; diagnostics, response
         // normalization, and reasoning preferences remain active.
         expect(middleware).toHaveLength(3);
-        expect(ensureCloudAiConsentMock).not.toHaveBeenCalled();
     });
 });

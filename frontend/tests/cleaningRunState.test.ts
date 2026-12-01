@@ -32,7 +32,7 @@ describe('cleaning run restore state', () => {
 
     it('canonicalizes only an empty legacy local-only placeholder', () => {
         const normalized = normalizeRestoredAppState({
-            initialAnalysisFailureKind: 'cloud_consent_declined',
+            initialAnalysisFailureKind: 'cloud_consent_declined' as never,
             cleaningRun: createRun('paused', {
                 currentStep: 0,
                 steps: [],
@@ -46,7 +46,7 @@ describe('cleaning run restore state', () => {
 
     it('preserves a paused run that has real cleaning steps', () => {
         const normalized = normalizeRestoredAppState({
-            initialAnalysisFailureKind: 'cloud_consent_declined',
+            initialAnalysisFailureKind: 'cloud_consent_declined' as never,
             cleaningRun: createRun('paused', {
                 currentStep: 1,
                 steps: [{

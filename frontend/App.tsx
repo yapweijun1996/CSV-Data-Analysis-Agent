@@ -46,7 +46,6 @@ const DataPreparationWorkflowModal = lazy(() => import('./components/modals/Data
 const DebugLogsModal = lazy(() => import('./components/modals/DebugLogsModal').then(module => ({ default: module.DebugLogsModal })));
 const ReportBoundaryConfirmModal = lazy(() => import('./components/modals/ReportBoundaryConfirmModal').then(module => ({ default: module.ReportBoundaryConfirmModal })));
 const ApiKeyRequiredModal = lazy(() => import('./components/modals/ApiKeyRequiredModal').then(module => ({ default: module.ApiKeyRequiredModal })));
-const CloudAiConsentModal = lazy(() => import('./components/modals/CloudAiConsentModal').then(module => ({ default: module.CloudAiConsentModal })));
 
 // PERF-309: Gate SpreadsheetPanel during analysis + summary to avoid 2.2s re-render per setState.
 // useSpreadsheetLogic + TabulatorTable cost 2.2s on every Zustand setState notification.
@@ -103,7 +102,6 @@ const App: React.FC = () => {
         isAgentModalOpen,
         isReportBoundaryConfirmModalOpen,
         isApiKeyRequiredModalOpen,
-        pendingCloudAiConsent,
         language,
     } = useAppStore(
         (state: AppStore) => ({
@@ -130,7 +128,6 @@ const App: React.FC = () => {
             isAgentModalOpen: state.isAgentModalOpen,
             isReportBoundaryConfirmModalOpen: state.isReportBoundaryConfirmModalOpen,
             isApiKeyRequiredModalOpen: state.isApiKeyRequiredModalOpen,
-            pendingCloudAiConsent: state.pendingCloudAiConsent,
             language: state.settings.language,
         }),
         shallow
@@ -296,7 +293,6 @@ const App: React.FC = () => {
                 {canUseWorkflowSurface && isDataPreparationModalOpen && <DataPreparationWorkflowModal />}
                 {isReportBoundaryConfirmModalOpen && <ReportBoundaryConfirmModal />}
                 {isApiKeyRequiredModalOpen && <ApiKeyRequiredModal />}
-                {pendingCloudAiConsent && <CloudAiConsentModal />}
                 {canUseLogsSurface && isDebugLogsModalOpen && <DebugLogsModal />}
                 {showLongTermMemory && canUseLongTermMemorySurface && isMemoryPanelOpen && <MemoryPanel />}
             </Suspense>

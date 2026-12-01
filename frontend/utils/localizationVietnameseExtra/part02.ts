@@ -41,7 +41,7 @@ export const vietnamesePart02: Record<string, string> = {
     provider_health_not_configured: 'Chưa đặt khóa API.',
     provider_health_invalid_key: 'Khóa API không hợp lệ. Vui lòng kiểm tra khóa trong Cài đặt.',
     provider_health_unreachable: 'Không thể kết nối với nhà cung cấp AI. Vui lòng kiểm tra kết nối mạng.',
-    data_privacy_note: 'Việc xử lý CSV chủ yếu diễn ra cục bộ. Các lời nhắc đã duyệt, mẫu thẻ và kết quả truy vấn được gửi đến nhà cung cấp AI bạn chọn.',
+    data_privacy_note: 'Việc xử lý CSV chủ yếu diễn ra cục bộ. Các lời nhắc, mẫu thẻ và kết quả truy vấn được gửi đến nhà cung cấp AI bạn chọn.',
     cloud_ai_consent_title: 'Cho phép nhà cung cấp AI này?',
     cloud_ai_provider_default: 'Máy chủ GPT dùng chung',
     cloud_ai_consent_intro: 'Ứng dụng sẽ dùng {provider} để giúp hiểu và phân tích bộ dữ liệu này.',

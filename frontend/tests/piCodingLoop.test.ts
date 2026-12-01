@@ -24,7 +24,6 @@ import { PEARSON_QUALIFICATION_PROGRAM } from '../services/agent/execution/evide
 
 vi.mock('../services/persistence/currentSessionPersistence', () => ({ persistCurrentAppSessionSnapshot: vi.fn(async () => true) }));
 vi.mock('../services/agent/memory/followUpMemory', () => ({ readAppFollowUpMemory: vi.fn(async () => []) }));
-vi.mock('../services/privacy/cloudAiConsent', () => ({ ensureCloudAiConsent: vi.fn(async () => undefined) }));
 
 const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0,
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } };

@@ -32,8 +32,6 @@ import {
     normalizeSavedReportPendingMemoryDocuments,
     resolveReportMemoryScope,
 } from '../services/agent/memory/memoryScope';
-import { configureCloudAiConsentRuntime } from '../services/privacy/cloudAiConsent';
-import { detectSensitiveData } from '../services/privacy/sensitiveDataDetector';
 import { configureLocalDiagnosticContext } from '../services/observability/localDiagnostics';
 import { syncBandColumnLabels } from '../utils/bandLabels';
 
@@ -499,15 +497,6 @@ export const useAppStore = createWithEqualityFn<AppStore>()((set, get, store) =>
         }, 500);
     },
 }));
-
-configureCloudAiConsentRuntime(() => {
-    const state = useAppStore.getState();
-    return {
-        datasetId: state.currentDatasetId,
-        sensitiveDataWarning: detectSensitiveData(state.rawCsvData ?? state.csvData),
-        requestConsent: state.requestCloudAiConsent,
-    };
-});
 
 configureLocalDiagnosticContext(() => {
     const state = useAppStore.getState();

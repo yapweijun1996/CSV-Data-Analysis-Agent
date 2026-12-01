@@ -25,7 +25,6 @@ import {
     mergeAiExtractedReportContextWithFallback,
     sanitizeAiExtractedReportContext,
 } from '../agent/reportContext';
-import { CloudAiConsentDeclinedError } from '../privacy/cloudAiConsent';
 
 const formatTextRows = (rows: string[][] | undefined, emptyMessage: string) => {
     if (!rows || rows.length === 0) {
@@ -96,9 +95,6 @@ export const extractAiReportContext = async (
 
         return mergeAiExtractedReportContextWithFallback(extracted, createFallbackReportContext(data));
     } catch (error) {
-        if (error instanceof CloudAiConsentDeclinedError) {
-            return null;
-        }
         console.warn('[ReportContextExtractor] AI extraction failed, falling back to deterministic verification.', error);
         return null;
     }

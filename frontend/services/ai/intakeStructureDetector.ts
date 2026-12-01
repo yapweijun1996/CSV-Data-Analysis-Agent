@@ -21,7 +21,6 @@ import {
     intakeStructureSystemPrompt,
 } from '../prompts/runtime/reportIntakePrompts';
 import { runWithOverflowCompaction } from './overflowRetry';
-import { CloudAiConsentDeclinedError } from '../privacy/cloudAiConsent';
 
 const LOG_PREFIX = '[IntakeStructureDetector]';
 
@@ -160,9 +159,6 @@ export const detectIntakeStructureWithAi = async (
                 : {}),
         };
     } catch (error) {
-        if (error instanceof CloudAiConsentDeclinedError) {
-            return null;
-        }
         console.warn(`${LOG_PREFIX} AI detection failed, falling back to deterministic.`, error);
         return null;
     }

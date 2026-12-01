@@ -31,7 +31,6 @@ import {
     raceWithActivityTimeout,
     runProviderRequestPreflight,
 } from './providerActivityGuards';
-import { CloudAiConsentDeclinedError } from '../privacy/cloudAiConsent';
 
 /** Default idle timeout: 30 seconds between SSE chunks. */
 export const DEFAULT_ACTIVITY_TIMEOUT_MS = 30_000;
@@ -95,9 +94,7 @@ export const streamGenerateText = async (
                 await callerOnError(event);
                 return;
             }
-            if (!(event.error instanceof CloudAiConsentDeclinedError)) {
-                console.error(event.error);
-            }
+            console.error(event.error);
         },
     });
 
@@ -128,9 +125,6 @@ export const streamGenerateText = async (
                 finishReasonResultPromise,
                 outputResultPromise,
             ]);
-            if (streamedError instanceof CloudAiConsentDeclinedError) {
-                throw streamedError;
-            }
             if (textResult.status === 'rejected') {
                 throw resolveStreamFailure(textResult.reason, streamedError, streamOptions.abortSignal);
             }

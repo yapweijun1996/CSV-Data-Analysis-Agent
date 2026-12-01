@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CloudAiConsentDeclinedError } from '../services/privacy/cloudAiConsent';
 
 const { streamTextMock } = vi.hoisted(() => ({
     streamTextMock: vi.fn(),
@@ -45,24 +44,4 @@ describe('streamGenerateText', () => {
         await expect(streamGenerateText({ model: {} as never, messages: [] })).rejects.toBe(providerError);
     });
 
-    it('propagates an expected consent decline without logging it as a provider error', async () => {
-        const declinedError = new CloudAiConsentDeclinedError();
-        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        streamTextMock.mockImplementation((options: {
-            onError?: (event: { error: unknown }) => void | Promise<void>;
-        }) => ({
-            fullStream: (async function* () {
-                await options.onError?.({ error: declinedError });
-                yield { type: 'error', error: declinedError };
-            })(),
-            text: Promise.reject(new Error('No output generated')),
-            finishReason: Promise.resolve('error'),
-            output: Promise.reject(new Error('No output generated')),
-        }));
-
-        await expect(streamGenerateText({ model: {} as never, messages: [] })).rejects.toBe(declinedError);
-        expect(consoleError).not.toHaveBeenCalled();
-
-        consoleError.mockRestore();
-    });
 });

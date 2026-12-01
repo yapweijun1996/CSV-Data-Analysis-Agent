@@ -167,11 +167,11 @@ export const normalizeRestoredGoalState = (
 };
 
 export const normalizeRestoredAppState = <T extends Partial<AppState>>(state: T): T => {
-    // Before local-only imports were represented as idle, the consent-declined
-    // branch persisted an empty paused run. Canonicalize that legacy snapshot at
-    // the restore boundary so every downstream surface shares the same state.
-    const restoredCleaningRun = state.cleaningRun
-        && state.initialAnalysisFailureKind === 'cloud_consent_declined'
+    // Snapshots saved while a removed consent prompt existed may carry a stale
+    // `cloud_consent_declined` failure kind. Drop it so the restored session is
+    // treated as a normal import that can run analysis.
+    const legacyDeclined = (state.initialAnalysisFailureKind as string | null | undefined) === 'cloud_consent_declined';
+    const restoredCleaningRun = state.cleaningRun && legacyDeclined
         && state.cleaningRun.status === 'paused'
         && state.cleaningRun.currentStep === 0
         && Array.isArray(state.cleaningRun.steps)
@@ -181,6 +181,7 @@ export const normalizeRestoredAppState = <T extends Partial<AppState>>(state: T)
 
     return {
         ...state,
+        ...(legacyDeclined ? { initialAnalysisFailureKind: null } : {}),
         settings: state.settings
             ? {
                 ...state.settings,

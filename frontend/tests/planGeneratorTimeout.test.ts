@@ -459,18 +459,6 @@ describe('generateAnalysisTopics — timeout guard (P0)', () => {
         )).rejects.toBe(abortError);
     });
 
-    it('rethrows a declined cloud AI consent instead of using deterministic topics', async () => {
-        const { CloudAiConsentDeclinedError } = await import('../services/privacy/cloudAiConsent');
-        const consentError = new CloudAiConsentDeclinedError();
-        runWithOverflowCompactionMock.mockRejectedValue(consentError);
-
-        await expect(generateAnalysisTopics(
-            makeColumns(), [], makeSettings(), null, makeDatasetContext(),
-            undefined, undefined, undefined, undefined,
-            { timeoutMs: 5000 },
-        )).rejects.toBe(consentError);
-    });
-
     it('falls back to deterministic topics when the simplified retry fails with a non-timeout error', async () => {
         const { ProviderTimeoutError } = await import('../services/ai/providerActivityGuards');
         runWithOverflowCompactionMock.mockRejectedValue(new ProviderTimeoutError(50));
@@ -485,20 +473,6 @@ describe('generateAnalysisTopics — timeout guard (P0)', () => {
         expect(streamTextMock).toHaveBeenCalled();
         expect(topics).toEqual(buildDeterministicTopics(makeColumns(), makeDatasetContext()));
         expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('simplified retry failed'));
-    });
-
-    it('rethrows a declined cloud AI consent from the simplified retry', async () => {
-        const { ProviderTimeoutError } = await import('../services/ai/providerActivityGuards');
-        const { CloudAiConsentDeclinedError } = await import('../services/privacy/cloudAiConsent');
-        const consentError = new CloudAiConsentDeclinedError();
-        runWithOverflowCompactionMock.mockRejectedValue(new ProviderTimeoutError(50));
-        streamTextMock.mockImplementation(() => { throw consentError; });
-
-        await expect(generateAnalysisTopics(
-            makeColumns(), [], makeSettings(), null, makeDatasetContext(),
-            undefined, undefined, undefined, undefined,
-            { timeoutMs: 50 },
-        )).rejects.toBe(consentError);
     });
 
     it('forwards AbortSignal to topic-generation provider calls', async () => {

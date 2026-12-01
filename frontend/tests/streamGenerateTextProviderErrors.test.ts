@@ -14,7 +14,6 @@ const { streamGenerateText } = await import('../services/ai/streamGenerateText')
 const { withTransientRetry } = await import('../services/ai/transientRetry');
 const { runWithOverflowCompaction } = await import('../services/ai/overflowRetry');
 const { ProviderTimeoutError } = await import('../services/ai/providerActivityGuards');
-const { CloudAiConsentDeclinedError } = await import('../services/privacy/cloudAiConsent');
 
 const settings = { provider: 'openai', language: 'English' } as unknown as Settings;
 
@@ -181,23 +180,6 @@ describe('streamGenerateText provider HTTP errors', () => {
         expect(error).toBe(abortReason);
         expect(APICallError.isInstance(error)).toBe(false);
         expect(doStream).toHaveBeenCalledOnce();
-    });
-
-    it('still rethrows a consent decline as CloudAiConsentDeclinedError', async () => {
-        const doStream = vi.fn(async () => successStream('never'));
-        const model = wrapLanguageModel({
-            model: new MockLanguageModelV3({ doStream }),
-            middleware: {
-                specificationVersion: 'v3',
-                wrapStream: async () => { throw new CloudAiConsentDeclinedError(); },
-            },
-        });
-
-        await expect(withTransientRetry(
-            () => streamGenerateText({ model, messages }),
-            retryOptions,
-        )).rejects.toBeInstanceOf(CloudAiConsentDeclinedError);
-        expect(doStream).not.toHaveBeenCalled();
     });
 
     it('still times out an idle stream with ProviderTimeoutError', async () => {

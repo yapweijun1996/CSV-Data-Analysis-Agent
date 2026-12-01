@@ -21,7 +21,6 @@ import {unzipSync,strFromU8} from 'fflate';
 const io=vi.hoisted(()=>({records:new Map<string,unknown>(),attempts:0,queryCalls:0,beforeQuery:undefined as undefined|(()=>Promise<void>)}));
 vi.mock('../services/persistence/currentSessionPersistence',async original=>({...await original<typeof import('../services/persistence/currentSessionPersistence')>(),persistCurrentAppSessionSnapshot:vi.fn(async()=>true)}));
 vi.mock('../services/agent/memory/followUpMemory',()=>({readAppFollowUpMemory:vi.fn(async()=>[])}));
-vi.mock('../services/privacy/cloudAiConsent',()=>({ensureCloudAiConsent:vi.fn(async()=>undefined)}));
 vi.mock('../services/data/candidateCommit',async original=>{
     const actual=await original<typeof import('../services/data/candidateCommit')>();
     return {...actual,createCandidateCommitService:(store,options)=>actual.createCandidateCommitService(store,{database:async()=>({get:async(_n,key)=>io.records.get(String(key))}) as StorageDatabase,...options})};

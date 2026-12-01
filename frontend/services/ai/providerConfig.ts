@@ -16,7 +16,6 @@ import {
 import { DEFAULT_FALLBACK_MODEL, FALLBACK_MODEL_CHAIN } from '../../config/modelDefaults';
 import { getForceFallbackModel } from '../../config/runtimeConfig';
 import { DEFAULT_GATEWAY_API_KEY_PLACEHOLDER, DEFAULT_GATEWAY_BASE_URL, DEFAULT_GATEWAY_MODEL } from '../../config/defaultGatewayConfig';
-import { ensureCloudAiConsent } from '../privacy/cloudAiConsent';
 import { waitForCloudAiConnectivity } from '../pwa/networkAvailability';
 import { fetchDefaultGateway, fetchWithoutForbiddenUserAgent } from './browserProviderFetch';
 import { createLlmDiagnosticMiddleware } from '../observability/llmDiagnosticMiddleware';
@@ -33,7 +32,7 @@ export interface ModelContextProfile {
 }
 
 export interface ProviderModelOptions {
-    /** Explicit provider connection checks contain no dataset context. */
+    /** Set to false to skip the offline-wait gate (used by explicit provider connection checks). */
     requireDataConsent?: boolean;
 }
 
@@ -224,19 +223,15 @@ const createReasoningMiddleware = (
 };
 
 const runCloudAiRequestGate = async (
-    settings: Settings,
     abortSignal?: AbortSignal,
 ): Promise<void> => {
     await waitForCloudAiConnectivity(abortSignal);
-    await ensureCloudAiConsent(settings.provider);
 };
 
-const createCloudAiConsentMiddleware = (
-    settings: Settings,
-): LanguageModelMiddleware => ({
+const createCloudAiConnectivityMiddleware = (): LanguageModelMiddleware => ({
     specificationVersion: 'v3',
     transformParams: async ({ params }) => {
-        await runCloudAiRequestGate(settings, params.abortSignal);
+        await runCloudAiRequestGate(params.abortSignal);
         return params;
     },
 });
@@ -250,12 +245,10 @@ export const createProviderModel = (
     if (options.requireDataConsent !== false) {
         // The middleware above stays the enforcing gate before every request.
         // Registering the same gate as a preflight lets activity-timed callers
-        // resolve consent and offline waits before arming their idle timer, so
-        // time spent reading the consent modal is not counted as provider
-        // silence. Once resolved, the middleware's repeat check is a cache hit.
+        // resolve offline waits before arming their idle timer.
         registerProviderRequestPreflight(
             created.model,
-            abortSignal => runCloudAiRequestGate(settings, abortSignal),
+            abortSignal => runCloudAiRequestGate(abortSignal),
         );
     }
     return created;
@@ -268,9 +261,9 @@ const buildWrappedProviderModel = (
 ) => {
     const modelId = resolveProviderModelId(settings, modelOverride);
     const apiKey = resolveProviderApiKey(settings);
-    const consentMiddleware = options.requireDataConsent === false
+    const connectivityMiddleware = options.requireDataConsent === false
         ? []
-        : [createCloudAiConsentMiddleware(settings)];
+        : [createCloudAiConnectivityMiddleware()];
     const diagnosticMiddleware = createLlmDiagnosticMiddleware(settings.provider, modelId);
 
     if (settings.provider === 'default') {
@@ -285,7 +278,7 @@ const buildWrappedProviderModel = (
                         fetch: fetchDefaultGateway,
                     }).responses(modelId);
                 }),
-                middleware: [...consentMiddleware, diagnosticMiddleware, jsonFenceMiddleware, createReasoningMiddleware(settings, 'openai')],
+                middleware: [...connectivityMiddleware, diagnosticMiddleware, jsonFenceMiddleware, createReasoningMiddleware(settings, 'openai')],
             }),
         };
     }
@@ -298,7 +291,7 @@ const buildWrappedProviderModel = (
                     const { createOpenAI } = await import('@ai-sdk/openai');
                     return createOpenAI({ apiKey, fetch: fetchWithoutForbiddenUserAgent })(modelId);
                 }),
-                middleware: [...consentMiddleware, diagnosticMiddleware, jsonFenceMiddleware, createReasoningMiddleware(settings, 'openai')],
+                middleware: [...connectivityMiddleware, diagnosticMiddleware, jsonFenceMiddleware, createReasoningMiddleware(settings, 'openai')],
             }),
         };
     }
@@ -316,7 +309,7 @@ const buildWrappedProviderModel = (
                         fetch: fetchWithoutForbiddenUserAgent,
                     })(modelId);
                 }),
-                middleware: [...consentMiddleware, diagnosticMiddleware, jsonFenceMiddleware, createReasoningMiddleware(settings, 'anthropic')],
+                middleware: [...connectivityMiddleware, diagnosticMiddleware, jsonFenceMiddleware, createReasoningMiddleware(settings, 'anthropic')],
             }),
         };
     }
@@ -333,7 +326,7 @@ const buildWrappedProviderModel = (
                         compatibility: 'strict',
                     }).chat(modelId);
                 }),
-                middleware: [...consentMiddleware, diagnosticMiddleware, jsonFenceMiddleware, createReasoningMiddleware(settings, 'openrouter')],
+                middleware: [...connectivityMiddleware, diagnosticMiddleware, jsonFenceMiddleware, createReasoningMiddleware(settings, 'openrouter')],
             }),
         };
     }
@@ -347,7 +340,7 @@ const buildWrappedProviderModel = (
                 const { createGoogleGenerativeAI } = await import('@ai-sdk/google');
                 return createGoogleGenerativeAI({ apiKey })(modelId);
             }),
-            middleware: [...consentMiddleware, diagnosticMiddleware, jsonFenceMiddleware, createReasoningMiddleware(settings, 'google')],
+            middleware: [...connectivityMiddleware, diagnosticMiddleware, jsonFenceMiddleware, createReasoningMiddleware(settings, 'google')],
         }),
     };
 };
