@@ -164,16 +164,10 @@ describe('contextManager', () => {
             analysisCards: [],
             queryHistory,
             chatHistory: [],
-        }, {
-            toolOutputCutoff: 2,
         });
 
-        const detailedQueryTrace = formatDetailedRecentQueryTrace(queryHistory, {
-            toolOutputCutoff: 2,
-        });
-        const workspaceEvidence = formatRecentWorkspaceActionEvidence(workspaceActionHistory, {
-            toolOutputCutoff: 2,
-        });
+        const detailedQueryTrace = formatDetailedRecentQueryTrace(queryHistory);
+        const workspaceEvidence = formatRecentWorkspaceActionEvidence(workspaceActionHistory);
 
         expect(visibleEvidence).toContain('Older query traces summarized: 2 earlier item(s) were omitted from detailed context.');
         expect(visibleEvidence).toContain('Query 12');
@@ -413,9 +407,7 @@ describe('contextManager', () => {
                     retryHint: 'Rebuild the unpivot with labelColumns from the raw report.',
                 },
             },
-        } as any, {
-            toolOutputCutoff: 2,
-        });
+        } as any);
 
         expect(compactEvidence).toContain('Latest runtime blocker:');
         expect(compactEvidence).toContain('Rebuild the unpivot with labelColumns from the raw report.');
