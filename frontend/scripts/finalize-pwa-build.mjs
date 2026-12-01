@@ -38,7 +38,7 @@ const contentDigest = async () => {
     }
     return hash.digest('hex');
 };
-const commit = (process.env.GITHUB_SHA || process.env.VITE_RELEASE_COMMIT || '').trim();
+const commit = (process.env.VITE_RELEASE_COMMIT || process.env.GITHUB_SHA || '').trim();
 const buildId = /^[0-9a-f]{7,40}$/i.test(commit) ? commit.slice(0, 12) : (await contentDigest()).slice(0, 12);
 const buildVersion = `${version}-${buildId}`;
 const referencedAssets = [...indexHtml.matchAll(/(?:src|href)="([^"#]+)"/g)]
