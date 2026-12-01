@@ -19,7 +19,7 @@ interface FinalSummaryProps {
     defaultExpanded?: boolean;
 }
 
-const PREVIEW_CHAR_LIMIT = 180;
+const PREVIEW_CHAR_LIMIT = 360;
 
 const extractPreview = (text: string): string => {
     const trimmed = text.trim();
@@ -29,7 +29,11 @@ const extractPreview = (text: string): string => {
         .replace(/\*\*([^*]+)\*\*/g, '$1')
         .replace(/\*([^*]+)\*/g, '$1')
         .replace(/`([^`]+)`/g, '$1')
+        // Evidence plumbing ("Confidence: high →") is detail, not the conclusion.
+        .replace(/\s*Confidence:\s*\w+\s*(?:→|->)?/gi, ' ')
+        .replace(/^Key Findings\s*/i, '')
         .replace(/\n+/g, ' ')
+        .replace(/\s{2,}/g, ' ')
         .trim();
 
     if (plain.length <= PREVIEW_CHAR_LIMIT) return plain;
@@ -123,7 +127,7 @@ const FinalSummaryComponent: React.FC<FinalSummaryProps> = ({ title, summary, la
                     </div>
                     {/* collapsed preview */}
                     {!isExpanded && (
-                        <p className="mt-1 truncate text-sm text-slate-500">{preview}</p>
+                        <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-slate-600">{preview}</p>
                     )}
                 </div>
 

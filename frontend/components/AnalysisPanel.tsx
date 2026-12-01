@@ -351,7 +351,7 @@ const nextStepNode = (analysisTerminal && (resultsViewMode === 'simple' || showB
         return (
             <>
                 <div id="analysis-results-section" className="scroll-mt-6 space-y-4">
-                    {!analysisRunning && (
+                    {!analysisRunning && !showReportHeader && (
                         <ResultsViewToggle mode={resultsViewMode} language={language} onChange={handleResultsViewChange} />
                     )}
 
@@ -369,6 +369,9 @@ const nextStepNode = (analysisTerminal && (resultsViewMode === 'simple' || showB
                             columnNames={reportColumnNames}
                             setAsideRowCounts={setAsideRowCounts}
                             language={language}
+                            trailing={analysisRunning ? undefined : (
+                                <ResultsViewToggle compact mode={resultsViewMode} language={language} onChange={handleResultsViewChange} />
+                            )}
                         />
                     )}
 

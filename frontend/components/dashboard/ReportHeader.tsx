@@ -18,6 +18,8 @@ type ReportHeaderProps = {
     /** Row counts of other tables stacked in the file that were set aside, in file order. */
     setAsideRowCounts?: readonly number[];
     language: Settings['language'];
+    /** Controls shown at the end of the title row, such as the results view switch. */
+    trailing?: React.ReactNode;
 };
 
 const differs = (left: string | null | undefined, right: string | null | undefined) =>
@@ -95,6 +97,7 @@ const ReportHeaderComponent: React.FC<ReportHeaderProps> = ({
     columnNames = [],
     setAsideRowCounts = [],
     language,
+    trailing,
 }) => {
     const generatedAtRef = useRef<string>(
         new Date().toLocaleString(undefined, {
@@ -141,12 +144,9 @@ const ReportHeaderComponent: React.FC<ReportHeaderProps> = ({
     return (
         <section className="overflow-hidden rounded-card border border-slate-200 bg-gradient-to-br from-white to-slate-50 shadow-sm">
             {/* Title area */}
-            <div className="flex flex-col gap-4 px-4 py-3 xl:flex-row xl:items-start xl:justify-between">
+            <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="max-w-3xl">
-                    <p className="text-[11px] font-semibold tracking-wide text-slate-500">
-                        {getTranslation('report_header_context', language)}
-                    </p>
-                    <h2 className="mt-1 text-lg font-semibold tracking-tight text-slate-950">
+                    <h2 className="text-lg font-semibold tracking-tight text-slate-950">
                         {displayTitle}
                     </h2>
                     {subtitle && (
@@ -180,6 +180,7 @@ const ReportHeaderComponent: React.FC<ReportHeaderProps> = ({
                         )}
                     </div>
                 </div>
+                {trailing && <div className="shrink-0" data-export-exclude>{trailing}</div>}
             </div>
 
             {/* Collapsible details: KPI cards + parameters */}

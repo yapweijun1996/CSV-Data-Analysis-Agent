@@ -5,7 +5,6 @@
  * the parent AnalysisPanel.
  */
 import React, { memo } from 'react';
-import Masonry from 'react-masonry-css';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { AnalysisCard } from '../analysis-card/AnalysisCard';
 import { SkeletonCard } from '../analysis-card/SkeletonCard';
@@ -28,17 +27,21 @@ export const AnalysisCardGrid: React.FC<AnalysisCardGridProps> = memo(({
     expandOverrideKey,
     expandOverrideValue,
     showExplorationControls,
-}) => (
-    <Masonry
-        breakpointCols={columnCount}
-        className="my-masonry-grid"
-        columnClassName="my-masonry-grid_column"
+}) => {
+    // A short list reads as a balanced 2-column block instead of leaving a third column empty.
+    const total = cardIds.length + skeletonCount;
+    const columns = Math.max(1, total <= 4 ? Math.min(columnCount, 2) : columnCount);
+    return (
+    // A real grid keeps rows aligned and never leaves a tall empty column beside a short chart.
+    <div
+        className="grid items-start gap-6"
+        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
     >
         {cardIds.map((cardId, index) => (
             <div
                 key={cardId}
                 data-card-id={cardId}
-                className="mb-6 animate-fade-in"
+                className="animate-fade-in"
                 style={{ animationDelay: `${Math.min(index, 5) * 50}ms` }}
             >
                 <ErrorBoundary>
@@ -53,11 +56,12 @@ export const AnalysisCardGrid: React.FC<AnalysisCardGridProps> = memo(({
             </div>
         ))}
         {Array.from({ length: skeletonCount }).map((_, index) => (
-            <div key={`skeleton-${index}`} className="mb-6">
+            <div key={`skeleton-${index}`}>
                 <SkeletonCard />
             </div>
         ))}
-    </Masonry>
-));
+    </div>
+    );
+});
 
 AnalysisCardGrid.displayName = 'AnalysisCardGrid';

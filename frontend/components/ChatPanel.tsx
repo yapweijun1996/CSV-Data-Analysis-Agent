@@ -248,6 +248,7 @@ export const ChatPanel: React.FC = React.memo(() => {
     )
         || isGeneratingReport || isSummaryGenerating || goalState === 'pending_ai' || isCleaningActive || isTaskStatusActive;
     const isComposerDisabled = !isApiKeySet || currentView === 'file_upload';
+    const analysisCardCount = useAppStore(state => state.cards?.length ?? 0);
     const composerBusyState = useMemo(() => {
         // PERF-305: Lazy read via getState() — no subscription, no re-render.
         // Progress text is best-effort display; ThinkingIndicator already shows
@@ -260,6 +261,7 @@ export const ChatPanel: React.FC = React.memo(() => {
             goalState,
             isTaskStatusActive,
             cleaningRunStatus,
+            analysisCardCount,
             latestProgressText: latestText,
             language,
         });
@@ -270,6 +272,7 @@ export const ChatPanel: React.FC = React.memo(() => {
         goalState,
         isTaskStatusActive,
         cleaningRunStatus,
+        analysisCardCount,
         language,
     ]);
     const handleSuggestedAction = useCallback((prompt: string, label?: string) => {

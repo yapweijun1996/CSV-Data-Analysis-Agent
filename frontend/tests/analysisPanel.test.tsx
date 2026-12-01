@@ -324,7 +324,6 @@ describe('analysis panel rendering', () => {
 
         render(<AnalysisPanel />);
 
-        expect(screen.getByText('Report Context')).toBeInTheDocument();
         expect(screen.getByText('Income Statement By Project')).toBeInTheDocument();
         expect(screen.getByText('Period: Jul 2025')).toBeInTheDocument();
         expect(screen.getByText('Department: Piling Work')).toBeInTheDocument();

@@ -42,6 +42,7 @@ export const getComposerBusyState = ({
     goalState,
     isTaskStatusActive,
     cleaningRunStatus,
+    analysisCardCount = 0,
     latestProgressText,
     language,
 }: {
@@ -51,6 +52,8 @@ export const getComposerBusyState = ({
     goalState: ReturnType<typeof useAppStore.getState>['goalState'];
     isTaskStatusActive: boolean;
     cleaningRunStatus: NonNullable<ReturnType<typeof useAppStore.getState>['cleaningRun']>['status'] | null;
+    /** Cards already on the dashboard mean the run is past cleaning, whatever the cleaning record still says. */
+    analysisCardCount?: number;
     latestProgressText: string | null;
     language: ReturnType<typeof useAppStore.getState>['settings']['language'];
 }) => {
@@ -65,7 +68,7 @@ export const getComposerBusyState = ({
         };
     }
 
-    if (cleaningRunStatus === 'running') {
+    if (cleaningRunStatus === 'running' && analysisCardCount === 0) {
         return {
             shortLabel: getTranslation('chat_processing_cleaning_short', language),
             title: getTranslation('chat_processing_cleaning_title', language),
@@ -368,34 +371,30 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
             <div className="mx-auto w-full max-w-3xl">
                 {primarySuggestedAction && (
                     <section
-                        className="mb-2.5 rounded-card border border-accent-200 bg-accent-50/80 p-3 shadow-sm"
+                        className="mb-2.5"
                         aria-label={getTranslation('chat_recommended_next_step', language)}
                     >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-700">
-                                {getTranslation('chat_recommended_next_step', language)}
-                            </span>
-                            <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-accent-100">
-                                {analysisStatusTitle ?? getTranslation('chat_current_analysis', language)}
-                            </span>
-                        </div>
-                        <p className="mt-2 text-xs leading-5 text-slate-700">
-                            <span className="font-semibold">{getTranslation('chat_next_step_reason_label', language)}</span>{' '}
-                            {getTranslation('chat_next_step_reason', language)}
+                        <p className="mb-1 px-1 text-xs font-medium text-slate-500">
+                            {getTranslation('chat_recommended_next_step', language)}
                         </p>
-                        <p className="mt-1 text-xs leading-5 text-slate-600">
-                            <span className="font-semibold text-slate-700">{getTranslation('chat_next_step_outcome_label', language)}</span>{' '}
-                            {getTranslation('chat_next_step_outcome', language)}
-                        </p>
-                        <button
-                            type="button"
-                            onClick={() => onSuggestedAction(resolveSuggestedActionPrompt(primarySuggestedAction))}
-                            disabled={isAssistantBusy}
-                            title={primarySuggestedAction.action || primarySuggestedAction.label}
-                            className="mt-3 min-h-[44px] w-full rounded-card bg-accent-600 px-3 py-2 text-left text-sm font-semibold text-white shadow-sm transition hover:bg-accent-700 disabled:cursor-not-allowed disabled:bg-accent-300 md:min-h-0"
-                        >
-                            {primarySuggestedAction.label}
-                        </button>
+                        <ul className="flex flex-col gap-1">
+                            {composerSuggestedActions.slice(0, 3).map((action, index) => (
+                                <li key={`${action.label}-${index}`}>
+                                    <button
+                                        type="button"
+                                        onClick={() => onSuggestedAction(resolveSuggestedActionPrompt(action))}
+                                        disabled={isAssistantBusy}
+                                        title={action.action || action.label}
+                                        className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-sm text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 md:min-h-0 md:py-1.5"
+                                    >
+                                        <span className="min-w-0 flex-1 truncate">{action.label}</span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="h-3 w-3 shrink-0 text-slate-400" aria-hidden="true">
+                                            <path fillRule="evenodd" d="M6.22 4.22a.75.75 0 011.06 0l3.25 3.25a.75.75 0 010 1.06l-3.25 3.25a.75.75 0 01-1.06-1.06L8.94 8 6.22 5.28a.75.75 0 010-1.06z" clipRule="evenodd" />
+                                        </svg>
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
                     </section>
                 )}
                 {currentView === 'analysis_dashboard' && timelineLength === 0 && (

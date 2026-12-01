@@ -186,9 +186,9 @@ describe('ChatPanel behavior', () => {
 
         const nextSteps = screen.getByLabelText('Recommended next step');
         expect(within(nextSteps).getByText('Recommended next step')).toBeInTheDocument();
-        expect(within(nextSteps).getByText('Why:')).toBeInTheDocument();
-        expect(within(nextSteps).getByText('Expected outcome:')).toBeInTheDocument();
-        expect(within(nextSteps).queryByRole('button', { name: 'Check missing values' })).not.toBeInTheDocument();
+        // Suggestions are compact clickable questions, not an instruction card with boilerplate.
+        expect(within(nextSteps).queryByText('Why:')).not.toBeInTheDocument();
+        expect(within(nextSteps).getByRole('button', { name: 'Check missing values' })).toBeInTheDocument();
 
         fireEvent.click(within(nextSteps).getByRole('button', { name: 'Inspect duplicates' }));
 
