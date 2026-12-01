@@ -1,7 +1,7 @@
 {
   "name": "csv-data-analysis-agent-v5.4",
   "private": true,
-  "version": "1.0.9",
+  "version": "1.0.10",
   "engines": {
     "node": ">=22.13 <23"
   },
