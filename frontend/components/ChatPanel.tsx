@@ -479,7 +479,7 @@ export const ChatPanel: React.FC = React.memo(() => {
                         ref={messagesContentRef}
                         className={`space-y-4 ${currentView === 'file_upload' && timeline.length === 0 ? 'h-full' : ''}`}
                     >
-                        {currentView === 'file_upload' && timeline.length === 0 && !isAssistantBusy && (
+                        {currentView === 'file_upload' && timeline.length === 0 && !isAssistantBusy && !isBusy && (
                             <section
                                 aria-labelledby="assistant-upload-title"
                                 className="flex h-full flex-col items-center justify-center px-3 text-center"

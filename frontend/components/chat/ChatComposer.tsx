@@ -59,7 +59,8 @@ export const getComposerBusyState = ({
 }) => {
     if (currentView === 'file_upload' && isBusy) {
         return {
-            shortLabel: getTranslation('chat_processing_import_short', language),
+            // The import card in the main area and the status row above already say "importing"; the button only spins.
+            shortLabel: '',
             title: getTranslation('chat_processing_import_title', language),
             detail: latestProgressText ?? getTranslation('chat_processing_import_detail', language),
             accentClassName: 'bg-info-50 text-info-700 ring-1 ring-info-200',
@@ -253,7 +254,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
         : primaryActsAsCancel
             ? (isCancellationPending ? getTranslation('cancelling_run', language) : getTranslation('cancel_run', language))
             : composerBusyState
-                ? composerBusyState.shortLabel
+                ? (composerBusyState.shortLabel || composerBusyState.title)
                 : getTranslation('send_message', language);
 
     // Auto-resize textarea based on content.
@@ -539,7 +540,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
                                         : primaryActsAsCancel
                                             ? 'min-h-[44px] min-w-[44px] bg-black hover:bg-gray-800 md:h-8 md:min-h-0 md:min-w-0 md:w-8'
                                             : composerBusyState
-                                                ? `min-h-[44px] min-w-[88px] gap-1.5 px-3 md:h-8 md:min-h-0 ${composerBusyState.buttonClassName}`
+                                                ? `min-h-[44px] ${composerBusyState.shortLabel ? 'min-w-[88px] gap-1.5 px-3' : 'min-w-[44px]'} md:h-8 md:min-h-0 ${composerBusyState.buttonClassName}`
                                                 : 'min-h-[44px] min-w-[44px] bg-black hover:bg-gray-800 disabled:cursor-not-allowed disabled:bg-[#d9d9d9] disabled:text-[#f4f4f4] md:h-8 md:min-h-0 md:min-w-0 md:w-8'
                                 }`}
                                 aria-label={sendButtonLabel}
@@ -559,9 +560,11 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
                                             ? (
                                                 <>
                                                     <BusyButtonSpinner />
-                                                    <span className="text-[11px] font-semibold leading-none">
-                                                        {composerBusyState.shortLabel}
-                                                    </span>
+                                                    {composerBusyState.shortLabel && (
+                                                        <span className="text-[11px] font-semibold leading-none">
+                                                            {composerBusyState.shortLabel}
+                                                        </span>
+                                                    )}
                                                 </>
                                             )
                                             : isAssistantBusy
