@@ -103,7 +103,7 @@ try {
             check(pressed === 1, `${tag}-settings: ${pressed} providers are selected, expected exactly 1`);
             await page.getByLabel('Gemini API Key').fill('AIzaSyDUMMYDUMMYDUMMYDUMMYDUMMYDUMMY');
             check(await page.getByLabel('Gemini API Key').getAttribute('type') === 'password', `${tag}-settings: API key is not masked by default`);
-            await verifyDialog(page, `${tag}-settings`, /^Settings$/, { expectFooter: true });
+            await verifyDialog(page, `${tag}-settings`, /^Settings$/, { expectFooter: true, fullScreen: name === 'mobile' });
 
             await page.getByRole('button', { name: /Report problem/i }).first().click();
             await verifyDialog(page, `${tag}-report-problem`, /Report a problem/, { expectFooter: true });
