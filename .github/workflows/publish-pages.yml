@@ -33,11 +33,21 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          npm version "${{ inputs.bump }}" --no-git-tag-version --prefix frontend
-          VERSION=$(node -p "require('./frontend/package.json').version")
-          git add frontend/package.json frontend/package-lock.json
-          git commit -m "Release v${VERSION} [skip ci]"
-          git push origin HEAD:main
+          # main may move while this run is queued or running: re-sync to the latest main and
+          # redo the bump on top of it, retrying if another push wins the race.
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            npm version "${{ inputs.bump }}" --no-git-tag-version --prefix frontend
+            VERSION=$(node -p "require('./frontend/package.json').version")
+            git add frontend/package.json frontend/package-lock.json
+            git commit -m "Release v${VERSION} [skip ci]"
+            if git push origin HEAD:main; then exit 0; fi
+            echo "Push rejected (attempt ${attempt}); retrying on latest main"
+            sleep $((attempt * 3))
+          done
+          echo "Could not push the release commit after 5 attempts" >&2
+          exit 1
       - name: Expose release commit for the build
         run: echo "VITE_RELEASE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - name: Verify artifact preparation
