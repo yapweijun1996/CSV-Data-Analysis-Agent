@@ -58,3 +58,21 @@ export const IconAlertCircle: React.FC<IconProps> = (props) => (
 export const IconChevronDown: React.FC<IconProps> = (props) => (
     <svg {...base} {...props}><path d="m6 9 6 6 6-6" /></svg>
 );
+export const IconRoute: React.FC<IconProps> = (props) => (
+    <svg {...base} {...props}><circle cx="6" cy="6" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="12" cy="18.5" r="2.5" /><path d="M7.7 8 11 16M16.3 8 13 16M8.5 6h7" /></svg>
+);
+export const IconSliders: React.FC<IconProps> = (props) => (
+    <svg {...base} {...props}><path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h5M13 12h7" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /><circle cx="11" cy="12" r="2" /></svg>
+);
+export const IconUsageChart: React.FC<IconProps> = (props) => (
+    <svg {...base} {...props}><rect x="4" y="12" width="4" height="8" rx="1" /><rect x="10" y="4" width="4" height="16" rx="1" /><rect x="16" y="9" width="4" height="11" rx="1" /></svg>
+);
+export const IconShieldCheck: React.FC<IconProps> = (props) => (
+    <svg {...base} {...props}><path d="M12 3 5 6v5.5c0 4.2 2.9 7.7 7 9.5 4.1-1.8 7-5.3 7-9.5V6l-7-3Z" /><path d="m8.8 12 2.2 2.2 4.2-4.4" /></svg>
+);
+export const IconTrash: React.FC<IconProps> = (props) => (
+    <svg {...base} {...props}><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5" /></svg>
+);
+export const IconRefresh: React.FC<IconProps> = (props) => (
+    <svg {...base} {...props}><path d="M20 11a8 8 0 0 0-14.3-4M4 5v3.5h3.5M4 13a8 8 0 0 0 14.3 4M20 19v-3.5h-3.5" /></svg>
+);

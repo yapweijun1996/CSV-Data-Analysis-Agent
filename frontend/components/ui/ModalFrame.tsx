@@ -32,6 +32,8 @@ interface ModalFrameProps {
     zClass?: string;
     /** Bottom sheet on phones, centred card from `sm`. */
     mobileSheet?: boolean;
+    /** Below `sm` the dialog becomes a full-screen page (no scrim padding, no rounding); centred card from `sm`. */
+    fullScreenOnMobile?: boolean;
     bodyClassName?: string;
     footer?: React.ReactNode;
     footerClassName?: string;
@@ -51,7 +53,7 @@ interface ModalFrameProps {
 export const ModalFrame: React.FC<ModalFrameProps> = ({
     isOpen, onClose, titleId, title, subtitle, describedById, icon, closeLabel, hideClose, closeInitialFocus,
     headerContent, headerBelow, fixedTop, maxWidthClass = 'max-w-2xl', heightClass = '', zClass = 'z-50',
-    mobileSheet, bodyClassName = 'px-4 py-4 sm:px-6 sm:py-5', footer, footerClassName = 'px-4 py-3 sm:px-6 sm:py-4',
+    mobileSheet, fullScreenOnMobile, bodyClassName = 'px-4 py-4 sm:px-6 sm:py-5', footer, footerClassName = 'px-4 py-3 sm:px-6 sm:py-4',
     overlay, restoreFocusSelector, testId, children,
 }) => {
     const dialogRef = useDialogAccessibility<HTMLDivElement>(isOpen, onClose, restoreFocusSelector ? { restoreFocusSelector } : undefined);
@@ -59,7 +61,8 @@ export const ModalFrame: React.FC<ModalFrameProps> = ({
     return (
         <div
             className={`fixed inset-0 ${zClass} flex justify-center bg-scrim/50 backdrop-blur-sm ${
-                mobileSheet ? 'items-end p-0 sm:items-center sm:p-6' : 'items-center p-3 sm:p-6'
+                fullScreenOnMobile ? 'items-stretch p-0 sm:items-center sm:p-6'
+                    : mobileSheet ? 'items-end p-0 sm:items-center sm:p-6' : 'items-center p-3 sm:p-6'
             }`}
             onClick={onClose}
         >
@@ -71,8 +74,8 @@ export const ModalFrame: React.FC<ModalFrameProps> = ({
                 aria-describedby={describedById}
                 tabIndex={-1}
                 data-testid={testId}
-                className={`relative flex max-h-[90dvh] w-full ${maxWidthClass} ${heightClass} flex-col overflow-hidden border border-slate-200 bg-white shadow-2xl outline-none ${
-                    mobileSheet ? 'rounded-t-card sm:rounded-card' : 'rounded-card'
+                className={`relative flex ${fullScreenOnMobile ? 'h-dvh max-h-dvh sm:h-auto sm:max-h-[90dvh]' : 'max-h-[90dvh]'} w-full ${maxWidthClass} ${heightClass} flex-col overflow-hidden border border-slate-200 bg-white shadow-2xl outline-none ${
+                    fullScreenOnMobile ? 'rounded-none border-0 sm:rounded-card sm:border' : mobileSheet ? 'rounded-t-card sm:rounded-card' : 'rounded-card'
                 }`}
                 onClick={event => event.stopPropagation()}
             >

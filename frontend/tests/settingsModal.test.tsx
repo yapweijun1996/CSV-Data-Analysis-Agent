@@ -56,12 +56,11 @@ describe('SettingsModal', () => {
 
     it('shows only the four supported app languages', () => {
         render(<SettingsModal />);
+        fireEvent.click(screen.getByRole('tab', { name: 'Advanced' }));
 
         fireEvent.focus(screen.getByLabelText('Agent Language'));
 
-        // Scoped to the language Combobox's own listbox — the modal now also
-        // contains a native <select> (Thinking Depth) whose <option>s are
-        // always in the DOM and would otherwise leak into an unscoped query.
+        // Scoped to the language Combobox's own listbox.
         const listbox = screen.getByRole('listbox');
         const options = within(listbox).getAllByRole('option').map(option => option.textContent);
         expect(options).toEqual(['English', 'Mandarin', 'Malay', 'Vietnamese', 'Japanese']);
@@ -75,6 +74,7 @@ describe('SettingsModal', () => {
             geminiApiKey: 'test-gemini-key',
         };
         render(<SettingsModal />);
+        fireEvent.click(screen.getByRole('tab', { name: 'Advanced' }));
 
         fireEvent.focus(screen.getByLabelText('Agent Language'));
         fireEvent.click(screen.getByRole('option', { name: 'Japanese' }));
@@ -106,6 +106,7 @@ describe('SettingsModal', () => {
     it('discloses plaintext local storage and requires confirmation before deleting it', async () => {
         clearAllLocalBrowserDataMock.mockRejectedValueOnce(new Error('blocked by another tab'));
         render(<SettingsModal />);
+        fireEvent.click(screen.getByRole('tab', { name: 'Usage & quota' }));
 
         expect(screen.getByText(/full local diagnostics are stored unencrypted in this browser/i)).toBeInTheDocument();
         expect(screen.getByText(/Diagnostics expire after 7 days/i)).toBeInTheDocument();
@@ -137,6 +138,7 @@ describe('SettingsModal', () => {
                 incompleteStores: [failedStore],
             });
             render(<SettingsModal />);
+            fireEvent.click(screen.getByRole('tab', { name: 'Usage & quota' }));
 
             fireEvent.click(screen.getByRole('button', { name: 'Clear all local data' }));
             fireEvent.click(screen.getByRole('button', { name: 'Delete everything' }));
@@ -153,6 +155,7 @@ describe('SettingsModal', () => {
         modalState.settings = { ...modalState.settings, language: 'Japanese' };
         clearAllLocalBrowserDataMock.mockResolvedValueOnce({ incompleteStores: ['cacheStorage'] });
         render(<SettingsModal />);
+        fireEvent.click(screen.getByRole('tab', { name: '使用量と容量' }));
 
         fireEvent.click(screen.getByRole('button', { name: 'すべてのローカルデータを消去' }));
         fireEvent.click(screen.getByRole('button', { name: 'すべて削除' }));
@@ -222,5 +225,37 @@ describe('SettingsModal', () => {
 
         fireEvent.change(screen.getByLabelText('Gemini API Key'), { target: { name: 'geminiApiKey', value: 'new-key' } });
         expect(screen.queryByText('Connection failed')).not.toBeInTheDocument();
+    });
+    it('switches between the four settings tabs', () => {
+        render(<SettingsModal />);
+        expect(screen.getByRole('tab', { name: 'Basic' })).toHaveAttribute('aria-selected', 'true');
+        fireEvent.click(screen.getByRole('tab', { name: 'Model routing' }));
+        expect(screen.getByText('Fallback policy')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('tab', { name: 'Usage & quota' }));
+        expect(screen.getByText('Local storage')).toBeInTheDocument();
+    });
+
+    it('shows an unsaved-changes indicator only after an edit', () => {
+        render(<SettingsModal />);
+        expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText('Gemini API Key'), { target: { name: 'geminiApiKey', value: 'abc' } });
+        expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+    });
+
+    it('changes the thinking depth with the segmented control', () => {
+        modalState.settings = { ...modalState.settings, geminiApiKey: 'k' };
+        render(<SettingsModal />);
+        fireEvent.click(screen.getByRole('radio', { name: 'High' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Save Settings' }));
+        expect(modalState.handleSaveSettings).toHaveBeenCalledWith(expect.objectContaining({ reasoningEffort: 'high' }));
+    });
+
+    it('deletes the saved key only after confirmation and falls back to the Default provider', () => {
+        modalState.settings = { ...modalState.settings, geminiApiKey: 'secret' };
+        render(<SettingsModal />);
+        fireEvent.click(screen.getByRole('button', { name: 'Delete key' }));
+        expect(modalState.handleSaveSettings).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+        expect(modalState.handleSaveSettings).toHaveBeenCalledWith(expect.objectContaining({ provider: 'default', geminiApiKey: '' }));
     });
 });
