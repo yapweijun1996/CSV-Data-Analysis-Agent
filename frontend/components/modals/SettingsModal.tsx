@@ -15,9 +15,8 @@ import {
 import { getTranslation } from '../../utils/localization';
 import { SUPPORTED_APP_LANGUAGES } from '../../utils/localizedText';
 import {
-    GOOGLE_MODELS, OPENAI_MODELS, ANTHROPIC_MODELS, OPENROUTER_MODELS,
+    GOOGLE_MODELS, OPENAI_MODELS, OPENROUTER_MODELS,
     DEFAULT_FALLBACK_MODEL, DEFAULT_GOOGLE_MODEL,
-    DEFAULT_ANTHROPIC_SIMPLE_MODEL, DEFAULT_ANTHROPIC_COMPLEX_MODEL,
     DEFAULT_OPENROUTER_SIMPLE_MODEL, DEFAULT_OPENROUTER_COMPLEX_MODEL,
 } from '../../config/modelDefaults';
 import { DEFAULT_GATEWAY_MODEL } from '../../config/defaultGatewayConfig';
@@ -46,13 +45,15 @@ import { usePwaLifecycle } from '../../hooks/usePwaLifecycle';
 import { refreshPwaStorageEstimate } from '../../services/pwa/pwaManager';
 import { AgentSkillsSection } from './AgentSkillsSection';
 import { McpServersEntry, McpServersPage } from './McpServersPage';
+import { loadAnthropicCatalog, getCachedAnthropicCatalog, type AnthropicModelCatalog } from '../../services/ai/anthropicModels';
 
+// Previously hardcoded defaults; auto-upgraded to the newest model once the live list is fetched.
+const LEGACY_ANTHROPIC_DEFAULTS = new Set(['claude-haiku-4-5', 'claude-sonnet-4-5', 'claude-sonnet-4-6']);
 const languages: Settings['language'][] = SUPPORTED_APP_LANGUAGES;
 const googleModels = [...GOOGLE_MODELS];
 const openAIModels = [...OPENAI_MODELS];
-const anthropicModels = [...ANTHROPIC_MODELS];
 const openRouterModels = [...OPENROUTER_MODELS];
-const modelOptionsFor = (provider: Settings['provider']): string[] => {
+const modelOptionsFor = (provider: Settings['provider'], anthropicModels: string[]): string[] => {
     switch (provider) {
         case 'google': return googleModels;
         case 'anthropic': return anthropicModels;
@@ -110,6 +111,7 @@ export const SettingsModal: React.FC = () => {
     const language = settings.language;
     const pwaLifecycle = usePwaLifecycle();
     const [showApiKey, setShowApiKey] = useState(false);
+    const [anthropicCatalog, setAnthropicCatalog] = useState<AnthropicModelCatalog>(() => getCachedAnthropicCatalog());
     const testRunRef = useRef(0);
     const isTestingRef = useRef(false);
 
@@ -128,6 +130,33 @@ export const SettingsModal: React.FC = () => {
         setIncompleteStores([]);
         if (isOpen) void refreshPwaStorageEstimate();
     }, [currentSettings, isOpen]);
+
+    // Anthropic: fetch the live model list (GET /v1/models) so dropdowns and defaults always track the newest release.
+    const anthropicKey = (settings.anthropicApiKey ?? '').trim();
+    useEffect(() => {
+        if (!isOpen || settings.provider !== 'anthropic' || !anthropicKey) return;
+        const controller = new AbortController();
+        const timer = setTimeout(() => {
+            void loadAnthropicCatalog(anthropicKey, { signal: controller.signal }).then(catalog => {
+                if (!catalog || controller.signal.aborted) return;
+                setAnthropicCatalog(catalog);
+                // Upgrade selections that are no longer offered, or that are older than the newest default of their role.
+                setSettings(prev => {
+                    if (prev.provider !== 'anthropic') return prev;
+                    const valid = new Set(catalog.models);
+                    const stale = (id: string | undefined, pick: string) => !id || !valid.has(id) || LEGACY_ANTHROPIC_DEFAULTS.has(id) ? pick : id;
+                    const next = {
+                        ...prev,
+                        simpleModel: stale(prev.simpleModel, catalog.defaults.simple),
+                        complexModel: stale(prev.complexModel, catalog.defaults.complex),
+                        fallbackModel: stale(prev.fallbackModel, catalog.defaults.fallback),
+                    };
+                    return next.simpleModel === prev.simpleModel && next.complexModel === prev.complexModel && next.fallbackModel === prev.fallbackModel ? prev : next;
+                });
+            });
+        }, 600);
+        return () => { clearTimeout(timer); controller.abort(); };
+    }, [isOpen, settings.provider, anthropicKey]);
 
     const storageUsageLabel = pwaLifecycle.storageUsageBytes === null
         ? getTranslation('settings_storage_usage_unavailable', language)
@@ -269,9 +298,9 @@ export const SettingsModal: React.FC = () => {
                 return {
                     ...prev,
                     provider,
-                    simpleModel: DEFAULT_ANTHROPIC_SIMPLE_MODEL,
-                    complexModel: DEFAULT_ANTHROPIC_COMPLEX_MODEL,
-                    fallbackModel: DEFAULT_FALLBACK_MODEL.anthropic,
+                    simpleModel: anthropicCatalog.defaults.simple,
+                    complexModel: anthropicCatalog.defaults.complex,
+                    fallbackModel: anthropicCatalog.defaults.fallback,
                 };
             }
             if (provider === 'openrouter') {
@@ -307,7 +336,7 @@ export const SettingsModal: React.FC = () => {
     const activeKeyField = settings.provider !== 'default' ? BYOK_KEY_FIELDS[settings.provider] : null;
     const activeKeyValue = activeKeyField ? (settings[activeKeyField.keyName] ?? '') : '';
     const isTesting = testStatus === 'testing';
-    const modelOptions = modelOptionsFor(settings.provider);
+    const modelOptions = modelOptionsFor(settings.provider, anthropicCatalog.models);
 
     const handleCopyApiKey = async () => {
         try {

@@ -30,32 +30,35 @@ export const OPENAI_MODELS = [
 
 /** Anthropic API model ids (dated aliases omitted; the bare alias tracks the latest snapshot). */
 export const ANTHROPIC_MODELS = [
+    'claude-haiku-5-5',
+    'claude-sonnet-5-5',
+    'claude-opus-5-5',
+    'claude-fable-5-2',
     'claude-haiku-4-5',
-    'claude-sonnet-4-5',
     'claude-sonnet-4-6',
-    'claude-sonnet-5',
-    'claude-opus-4-5',
-    'claude-opus-4-8',
-    'claude-opus-5',
+    'claude-sonnet-4-5',
 ] as const;
 
-export const DEFAULT_ANTHROPIC_SIMPLE_MODEL = 'claude-haiku-4-5';
-export const DEFAULT_ANTHROPIC_COMPLEX_MODEL = 'claude-sonnet-4-6';
+// Offline / no-key fallbacks only. With an API key the app fetches GET /v1/models
+// (see services/ai/anthropicModels.ts) and picks the newest of each role automatically.
+export const DEFAULT_ANTHROPIC_SIMPLE_MODEL = 'claude-haiku-5-5';
+export const DEFAULT_ANTHROPIC_COMPLEX_MODEL = 'claude-sonnet-5-5';
 
 /** OpenRouter model ids use the `<vendor>/<model>` form. Any other id can be typed in. */
 export const OPENROUTER_MODELS = [
+    'anthropic/claude-haiku-5.5',
+    'anthropic/claude-sonnet-5.5',
+    'anthropic/claude-opus-5.5',
     'anthropic/claude-haiku-4.5',
-    'anthropic/claude-sonnet-4.5',
     'anthropic/claude-sonnet-4.6',
-    'anthropic/claude-opus-4.8',
     'openai/gpt-5-mini',
     'openai/gpt-5.2',
     'google/gemini-2.5-flash',
     'google/gemini-2.5-pro',
 ] as const;
 
-export const DEFAULT_OPENROUTER_SIMPLE_MODEL = 'anthropic/claude-haiku-4.5';
-export const DEFAULT_OPENROUTER_COMPLEX_MODEL = 'anthropic/claude-sonnet-4.6';
+export const DEFAULT_OPENROUTER_SIMPLE_MODEL = 'anthropic/claude-haiku-5.5';
+export const DEFAULT_OPENROUTER_COMPLEX_MODEL = 'anthropic/claude-sonnet-5.5';
 
 /**
  * Recommended fallback models per provider.
@@ -65,8 +68,8 @@ export const DEFAULT_OPENROUTER_COMPLEX_MODEL = 'anthropic/claude-sonnet-4.6';
 export const DEFAULT_FALLBACK_MODEL: Record<string, string> = {
     google: 'gemini-2.5-flash',
     openai: 'gpt-5-mini',
-    anthropic: 'claude-sonnet-4-5',
-    openrouter: 'anthropic/claude-sonnet-4.5',
+    anthropic: 'claude-sonnet-4-6',
+    openrouter: 'anthropic/claude-sonnet-4.6',
 };
 
 /**
@@ -77,6 +80,6 @@ export const DEFAULT_FALLBACK_MODEL: Record<string, string> = {
 export const FALLBACK_MODEL_CHAIN: Record<string, readonly string[]> = {
     google: ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3-flash-preview'],
     openai: ['gpt-5-mini', 'gpt-5-nano', 'gpt-5.2'],
-    anthropic: ['claude-sonnet-4-5', 'claude-haiku-4-5', 'claude-sonnet-4-6'],
-    openrouter: ['anthropic/claude-sonnet-4.5', 'anthropic/claude-haiku-4.5', 'openai/gpt-5-mini'],
+    anthropic: ['claude-sonnet-4-6', 'claude-haiku-5-5', 'claude-sonnet-5-5'],
+    openrouter: ['anthropic/claude-sonnet-4.6', 'anthropic/claude-haiku-5.5', 'openai/gpt-5-mini'],
 };
