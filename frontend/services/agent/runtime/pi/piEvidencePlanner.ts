@@ -21,7 +21,6 @@ export const SUBMIT_EVIDENCE_PLAN_TOOL = 'submit_evidence_plan';
 const EVIDENCE_MAX_PROVIDER_TURNS = 4;
 const EVIDENCE_MAX_DATA_TOOL_CALLS = 2;
 const EVIDENCE_MAX_SUBMISSIONS = 3;
-const EVIDENCE_TIME_BUDGET_MS = 50_000;
 const MAX_COLUMNS_IN_PROMPT = 80;
 const MAX_HARNESS_CHARS = 1_500;
 
@@ -92,7 +91,6 @@ export const runPiEvidencePlanner = async (params: {
     const forwardAbort = () => controller.abort(params.signal?.reason);
     params.signal?.addEventListener('abort', forwardAbort, { once: true });
     if (params.signal?.aborted) forwardAbort();
-    const timer = setTimeout(() => controller.abort(new Error('The evidence planner time budget expired.')), EVIDENCE_TIME_BUDGET_MS);
 
     let submissions = 0;
     const submitTool = {
@@ -169,7 +167,6 @@ export const runPiEvidencePlanner = async (params: {
         });
         return null;
     } finally {
-        clearTimeout(timer);
         params.signal?.removeEventListener('abort', forwardAbort);
     }
     return accepted;

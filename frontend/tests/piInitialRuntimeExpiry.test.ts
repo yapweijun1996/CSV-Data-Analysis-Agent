@@ -73,39 +73,6 @@ const reselect = async (semantic = false) => {
     expect(JSON.stringify([source.sha256, source.byteSize, source.recordCount, source.dialect])).toBe(prior.sourceKey);
 };
 
-it.each(['provider', 'guest'] as const)('expires the actual initial runtime at 240s with held %s; late return never settles or renews work', async effect => {
-    const { root, coding } = setup(), entered = deferred(), release = deferred(), returned = deferred(), guestFinished = deferred();
-    let providerCalls = 0, guestCalls = 0, effectReturned = false;
-    const hold = async () => { entered.resolve(); await release.promise; effectReturned = true; returned.resolve(); };
-    coding.guest = { ...guest, run: async (...args: Parameters<typeof guest.run>) => {
-        guestCalls++; await hold();
-        try { return await guest.run(...args); } finally { guestFinished.resolve(); }
-    } };
-    const running = preparePiLargeCoordinatorSmoke(root, file(), { numeric: true, columns, coding, beforeProvider: async () => {
-        providerCalls++; if (effect === 'provider' && providerCalls === 1) await hold();
-    } });
-    await entered.promise;
-    // beginRun publishes the real run ID; source work is already durably reserved.
-    expect(root.getState().activeExecution?.kind).toBe('initial_analysis');
-    fullPending(); const pending = structuredClone(account().pending);
-    let completed = false; void running.then(() => { completed = true; });
-    await vi.advanceTimersByTimeAsync(239_999);
-    expect(completed).toBe(false); expect(account().pending).toEqual(pending);
-    await vi.advanceTimersByTimeAsync(1);
-    const result = await running;
-    expect(result.result.status).toBe('failed');
-    expect(result.result.error?.message).toBe('The Pi initial-analysis time budget expired.');
-    expect(effectReturned).toBe(false);
-    fullPending(); expect(account().pending).toEqual(pending); noPublication(root);
-    const calls = [providerCalls, guestCalls];
-    await reselect(); fullPending();
-    release.resolve(); await returned.promise;
-    if (effect === 'guest') await guestFinished.promise;
-    await vi.advanceTimersByTimeAsync(0); expect(effectReturned).toBe(true);
-    expect([providerCalls, guestCalls]).toEqual(calls); expect(account().pending).toEqual(pending); noPublication(root);
-    beginSessionTransition(root); await reselect(); fullPending();
-}, 30_000);
-
 const seedTimeFloor = async (activeMs: number) => {
     // Establish a real source identity and a legitimately settled semantic boundary first.
     const seed = setup(); await preparePiLargeCoordinatorSmoke(seed.root, file(true), { numeric: true, coding: seed.coding });
@@ -115,51 +82,6 @@ const seedTimeFloor = async (activeMs: number) => {
     const budget = structuredClone(reservation.floor.task); budget.used.activeMs = activeMs;
     await reservation.settle(budget); finishRun(seed.root, lease); beginSessionTransition(seed.root);
 };
-
-it.each([239_998, 239_999, 240_000, 240_001])('restores %ims and enforces the Math.max(1, remaining) runtime deadline', async activeMs => {
-    await seedTimeFloor(activeMs);
-    const { root, coding } = setup(), entered = deferred(), release = deferred(), returned = deferred();
-    let calls = 0;
-    const running = preparePiLargeCoordinatorSmoke(root, file(true), { numeric: true, coding, beforeProvider: async () => { calls++; entered.resolve(); await release.promise; returned.resolve(); } });
-    await entered.promise; fullPending();
-    let completed = false; void running.then(() => { completed = true; });
-    const remaining = Math.max(1, 240_000 - activeMs);
-    await vi.advanceTimersByTimeAsync(remaining - 1); expect(completed).toBe(false);
-    await vi.advanceTimersByTimeAsync(1);
-    const result = await running;
-    expect(result.result.error?.message).toBe('The Pi initial-analysis time budget expired.');
-    expect(calls).toBe(1); fullPending(); noPublication(root);
-    release.resolve(); await returned.promise; await vi.advanceTimersByTimeAsync(0);
-    beginSessionTransition(root); await reselect(true); fullPending();
-}, 30_000);
-
-it.each([240_000, 240_001])('also expires the recovered checkpoint timer after 1ms with %ims restored, without the repair timer reset', async activeMs => {
-    const { root } = setup(), data = { fileName: 'fictional-checkpoint.csv', data: [{ key: 'a', value: 1 }] };
-    const bundle = createSingleTableDatasetBundle({ datasetId: 'checkpoint-expiry', sourceFingerprint: 'fictional', file: new File(['key,value\na,1\n'], data.fileName), data });
-    const version = getCsvDatasetVersion(data), budget = structuredClone(createTaskBudget()); budget.used.activeMs = activeMs;
-    root.setState({ csvData: data, rawCsvData: data, canonicalCsvData: null, datasetBundle: bundle, currentDatasetId: 'checkpoint-expiry',
-        confirmedAnalysisGoal: 'Checkpoint expiry qualification', pendingClarification: null,
-        settings: { provider: 'default', complexModel: 'mock', language: 'English' } as never });
-    writePiInitialCheckpoint({ schemaVersion: 2, sessionId: root.getState().sessionId, datasetVersion: version, preparedDatasetVersion: version,
-        initialDatasetVersion: version, source: captureCheckpointSource(root.getState())!, sourceBoundary: null, lineageSignature: checkpointLineageSignature(root.getState()),
-        stageReceipts: [], receiptStartIndex: 0, researchGoal: root.getState().confirmedAnalysisGoal!, nextStageIndex: 0, pendingStageIndex: null,
-        committedTransformationIds: [], cardFingerprints: [], warnings: [], coding: { version: 1, budget } });
-    beginSessionTransition(root);
-    const entered = deferred(), release = deferred(), returned = deferred(); let calls = 0;
-    const running = recoverPiInitialAnalysisIfNeeded(root, async () => {
-        calls++; entered.resolve(); await release.promise; returned.resolve(); throw new Error('Late synthetic provider completion');
-    });
-    await entered.promise;
-    expect(storage.values.size).toBe(0); // This exercises the initial checkpoint timer, not source-repair reset.
-    let completed = false; void running.then(() => { completed = true; });
-    await vi.advanceTimersByTimeAsync(0); expect(completed).toBe(false);
-    await vi.advanceTimersByTimeAsync(1);
-    const result = await running;
-    expect(result?.error?.message).toBe('The Pi initial-analysis time budget expired.');
-    expect(result?.status).toBe('failed'); expect(calls).toBe(1); noPublication(root);
-    release.resolve(); await returned.promise; await vi.advanceTimersByTimeAsync(0);
-    expect(calls).toBe(1); noPublication(root);
-}, 30_000);
 
 it('denies provider/tool work before admission when the restored active budget is exhausted', async () => {
     await seedTimeFloor(createTaskBudget().limits.activeMs);
@@ -173,30 +95,3 @@ it('denies provider/tool work before admission when the restored active budget i
     } finally { runGuest.mockRestore(); }
 });
 
-it('excludes a long semantic human wait, permits a real resume, then expires its held provider at the remaining active deadline', async () => {
-    const { root, coding } = setup(), entered = deferred(), release = deferred(); let resumed = false, calls = 0;
-    const f = await preparePiLargeCoordinatorSmoke(root, file(true), { numeric: true, coding, beforeProvider: async () => {
-        calls++;
-        if (!resumed && calls === 3) await vi.advanceTimersByTimeAsync(37);
-        if (resumed) { entered.resolve(); await release.promise; }
-    } });
-    const pending = root.getState().pendingClarification!;
-    expect(pending.resumeContext?.piSpillMeaningChoice).toBeTruthy();
-    expect(root.getState().activeExecution).toBeNull(); expect(account().pending).toBeNull();
-    const settled = structuredClone(account().floor), before = calls;
-    expect(settled.task.used.activeMs).toBe(37);
-    await vi.advanceTimersByTimeAsync(600_000);
-    expect(account().floor).toEqual(settled); expect(account().pending).toBeNull(); expect(calls).toBe(before);
-    expect(root.getState().pendingClarification).toEqual(pending);
-    resumed = true;
-    const resuming = handleClarificationResponse(pending.options![0], root);
-    await entered.promise; expect(calls).toBe(before + 1); fullPending();
-    const active = settled.task.used.activeMs;
-    await vi.advanceTimersByTimeAsync(240_000 - active - 1);
-    expect(root.getState().activeExecution).not.toBeNull();
-    await vi.advanceTimersByTimeAsync(1); await resuming;
-    fullPending(); noPublication(root);
-    release.resolve(); await vi.advanceTimersByTimeAsync(0);
-    beginSessionTransition(root); await reselect(true); fullPending();
-    expect(f.trace.join('\n')).not.toContain('candidate_stage:');
-}, 30_000);

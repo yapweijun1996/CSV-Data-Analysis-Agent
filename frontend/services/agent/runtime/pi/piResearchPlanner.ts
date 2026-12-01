@@ -35,7 +35,6 @@ export const SUBMIT_RESEARCH_PLAN_TOOL = 'submit_research_plan';
 const PLANNER_MAX_PROVIDER_TURNS = 9;
 const PLANNER_MAX_DATA_TOOL_CALLS = 5;
 const PLANNER_MAX_SUBMISSIONS = 3;
-const PLANNER_TIME_BUDGET_MS = 75_000;
 const MAX_COLUMNS_IN_PROMPT = 80;
 
 const describeColumn = (column: ColumnProfile): string => {
@@ -213,7 +212,6 @@ export const runPiResearchPlanner = async (params: {
     const forwardAbort = () => planningController.abort(signal.reason);
     signal.addEventListener('abort', forwardAbort, { once: true });
     if (signal.aborted) forwardAbort();
-    const timer = setTimeout(() => planningController.abort(new Error('The research planner time budget expired.')), PLANNER_TIME_BUDGET_MS);
 
     // Read-only tools only: planning never changes data or creates cards.
     const dataTools = createPiAppTools(store, datasetVersion, {
@@ -277,7 +275,6 @@ export const runPiResearchPlanner = async (params: {
         });
         return null;
     } finally {
-        clearTimeout(timer);
         signal.removeEventListener('abort', forwardAbort);
     }
 

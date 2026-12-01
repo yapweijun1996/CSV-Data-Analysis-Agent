@@ -44,18 +44,6 @@ const defaultBindings: InitialAnalysisStageServiceBindings = {
     generateSummaries: generateAllSummaries,
 };
 
-export const INITIAL_EVIDENCE_RESEARCH_BUDGET_MS = 45_000;
-export const INITIAL_LARGE_DATASET_EVIDENCE_RESEARCH_BUDGET_MS = 190_000;
-
-export const resolveEvidenceResearchBudgetMs = (state: ReturnType<StoreApi['getState']>) => {
-    const dataset = getPreferredAnalysisDataset(state);
-    return (dataset?.backing?.rowCount ?? 0) >= 750_000
-        || (dataset?.backing?.byteSize ?? 0) >= 75 * 1024 * 1024
-        ? INITIAL_LARGE_DATASET_EVIDENCE_RESEARCH_BUDGET_MS
-        : INITIAL_EVIDENCE_RESEARCH_BUDGET_MS;
-};
-export const INITIAL_SUMMARY_FINALIZATION_BUDGET_MS = 45_000;
-
 const assertNotAborted = (signal: AbortSignal) => {
     if (signal.aborted) {
         throw signal.reason instanceof Error
@@ -466,24 +454,12 @@ export const createInitialAnalysisStageExecutors = (
                 ? args.runtimeRunId
                 : context.request.appSessionId;
             const evidenceController = new AbortController();
-            const evidenceResearchBudgetMs = resolveEvidenceResearchBudgetMs(state);
             const forwardRuntimeAbort = () => {
                 if (!evidenceController.signal.aborted) {
                     evidenceController.abort(context.signal.reason);
                 }
             };
             context.signal.addEventListener('abort', forwardRuntimeAbort, { once: true });
-            let evidenceBudgetExpired = false;
-            const budgetTimer = setTimeout(() => {
-                evidenceBudgetExpired = true;
-                requestDataResearchCancellation(researchRunId);
-                if (!evidenceController.signal.aborted) {
-                    evidenceController.abort(new DOMException(
-                        'Initial evidence research budget expired.',
-                        'AbortError',
-                    ));
-                }
-            }, evidenceResearchBudgetMs);
             let run: Awaited<ReturnType<InitialAnalysisStageServiceBindings['runEvidence']>> | null = null;
             try {
                 run = await bindings.runEvidence({
@@ -496,9 +472,8 @@ export const createInitialAnalysisStageExecutors = (
                 });
             } catch (error) {
                 assertNotAborted(context.signal);
-                if (!evidenceBudgetExpired) throw error;
+                throw error;
             } finally {
-                clearTimeout(budgetTimer);
                 context.signal.removeEventListener('abort', forwardRuntimeAbort);
             }
             assertNotAborted(context.signal);
@@ -534,15 +509,8 @@ export const createInitialAnalysisStageExecutors = (
                         : readOnlyEvidenceFallback
                             ? `Created ${formatCount(acceptedCardCount)} evidence-backed analysis ${pluralizeCount(acceptedCardCount, 'card')} from the complete read-only dataset with a visible structure caveat.`
                             : `Created ${formatCount(acceptedCardCount)} evidence-backed analysis ${pluralizeCount(acceptedCardCount, 'card')}.`
-                    : evidenceBudgetExpired
-                        ? 'The evidence research budget expired and no safe deterministic aggregate could be created.'
-                        : 'The bounded evidence run did not produce an accepted card.',
-                warningCodes: evidenceBudgetExpired
-                    ? [
-                        'evidence_research_budget_expired',
-                        ...(usedDeterministicFallback ? ['deterministic_evidence_fallback'] : []),
-                    ]
-                    : usedDeterministicFallback
+                    : 'The evidence run did not produce an accepted card.',
+                warningCodes: usedDeterministicFallback
                     ? ['deterministic_evidence_fallback']
                     : readOnlyEvidenceFallback && acceptedCardCount > 0
                     ? ['read_only_structure_review_bypassed']
@@ -591,24 +559,8 @@ export const createInitialAnalysisStageExecutors = (
                     cardIds: [],
                 });
             }
-            const summaryController = new AbortController();
-            const forwardRuntimeAbort = () => summaryController.abort(context.signal.reason);
-            context.signal.addEventListener('abort', forwardRuntimeAbort, { once: true });
-            let budgetTimer: ReturnType<typeof setTimeout> | null = null;
-            const budgetBoundary = new Promise<'timed_out' | 'aborted'>(resolve => {
-                budgetTimer = setTimeout(() => {
-                    summaryController.abort(new DOMException('Initial summary finalization budget expired.', 'TimeoutError'));
-                    resolve('timed_out');
-                }, INITIAL_SUMMARY_FINALIZATION_BUDGET_MS);
-                context.signal.addEventListener('abort', () => resolve('aborted'), { once: true });
-            });
-            const summaryWork = bindings.generateSummaries(context.store, {
-                signal: summaryController.signal,
-            }).then(() => 'completed' as const);
-            const summaryOutcome = await Promise.race([summaryWork, budgetBoundary]);
-            if (budgetTimer) clearTimeout(budgetTimer);
-            context.signal.removeEventListener('abort', forwardRuntimeAbort);
-            if (summaryOutcome === 'aborted') assertNotAborted(context.signal);
+            await bindings.generateSummaries(context.store, { signal: context.signal });
+            assertNotAborted(context.signal);
             const state = context.store.getState();
             const hasFreshReport = context.store.executorPreparation?.mode !== 'qualified'
                 || Boolean((state.finalSummary && state.finalSummary !== initialState.finalSummary)
@@ -625,15 +577,11 @@ export const createInitialAnalysisStageExecutors = (
                 context,
                 phase: 'finalize_artifacts',
                 toolName: 'analysis.finalizeArtifacts',
-                decision: verifiedCards.length > 0 && summaryOutcome === 'completed' && hasFreshReport ? 'pass' : 'warn',
-                summary: summaryOutcome === 'timed_out'
-                    ? 'Analysis cards were finalized, but AI summary synthesis exceeded its time budget.'
-                    : verifiedCards.length > 0
+                decision: verifiedCards.length > 0 && hasFreshReport ? 'pass' : 'warn',
+                summary: verifiedCards.length > 0
                     ? `Finalized ${formatCount(verifiedCards.length)} verified analysis ${pluralizeCount(verifiedCards.length, 'card')}.`
                     : 'Artifacts were finalized with trust caveats.',
-                warningCodes: summaryOutcome === 'timed_out'
-                    ? ['summary_finalization_budget_expired']
-                    : verifiedCards.length > 0
+                warningCodes: verifiedCards.length > 0
                     ? []
                     : ['no_verified_analysis_cards'],
                 artifactRefs: [

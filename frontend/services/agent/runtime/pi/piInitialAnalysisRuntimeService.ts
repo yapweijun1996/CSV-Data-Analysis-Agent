@@ -52,7 +52,6 @@ export interface PiInitialAnalysisOptions {
         prepareStage?: (store: StoreApi, stage: InitialExecutorStage) => Promise<void>;
     };
 }
-const INITIAL_ANALYSIS_BUDGET_MS = 240_000;
 // Pi may skip these when the earlier stages show the data needs no cleaning. Every other stage is
 // required, so the host never lets a run reach evidence without a prepared, validated dataset.
 const OPTIONAL_STAGE_NAMES: ReadonlySet<string> = new Set(['dataset.suggestCleaningPlan', 'dataset.applyTransform']);
@@ -237,8 +236,6 @@ const run = async (
             meaningStopReason = `initial_cleaning_meaning_no_progress: ${meaningRejections} candidate_infer_meaning proposal(s) were rejected and cleaning was not skipped within ${MEANING_SKIP_GRACE_TURNS} turns of the skip guidance, so the cleaning window stopped before the time budget ran out. Accepted data is unchanged.`;
         }
     };
-    let timer = setTimeout(() => controller.abort(new Error('The Pi initial-analysis time budget expired.')),
-        Math.max(1,INITIAL_ANALYSIS_BUDGET_MS-(checkpoint?.coding?.budget.used.activeMs??0)));
     const persistCheckpoint = async (pendingStageIndex: number | null) => {
         assertRunActive(store, lease);
         const savedState = store.getState();
@@ -526,9 +523,6 @@ const run = async (
             // Freeze the evidence before asynchronous hashing and fence against replacement or
             // in-place mutation before accepting the result. Metadata does not prove row provenance.
             if (store.getState().datasetBundle?.source.inspection) repairReservation = await reserveRepairRun(store, request.researchGoal);
-            clearTimeout(timer);
-            timer = setTimeout(() => controller.abort(new Error('The Pi initial-analysis time budget expired.')),
-                Math.max(1, INITIAL_ANALYSIS_BUDGET_MS - (repairReservation?.floor.task.used.activeMs ?? 0)));
             const meaningFloor = repairReservation?.floor.meaning;
             if (meaningFloor) {
                 meaningRejections = meaningFloor.rejections; consecutiveMeaningRejections = meaningFloor.consecutive;
@@ -753,7 +747,6 @@ const run = async (
                 store.setState({ pendingClarification: null });
             }
         }
-        clearTimeout(timer);
         controller.signal.removeEventListener('abort', abortAgent);
         request.signal?.removeEventListener('abort', forwardAbort);
         if (activeRuns.get(request.appSessionId) === activeEntry) activeRuns.delete(request.appSessionId);

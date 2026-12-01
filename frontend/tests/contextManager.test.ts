@@ -78,7 +78,7 @@ const makeQueryTrace = (index: number): QueryTraceEntry => ({
 });
 
 const makeWorkspaceAction = (index: number): WorkspaceActionHistoryEntry => ({
-    timestamp: new Date(`2026-03-10T00:00:0${index}.000Z`),
+    timestamp: new Date(`2026-03-10T00:${String(index).padStart(2, "0")}:00.000Z`),
     operation: 'read',
     path: `/tmp/file-${index}.csv`,
     success: true,
@@ -153,8 +153,8 @@ describe('contextManager', () => {
     });
 
     it('applies the tool output cutoff when formatting long-session evidence', () => {
-        const queryHistory = [1, 2, 3, 4].map(makeQueryTrace);
-        const workspaceActionHistory = [1, 2, 3].map(makeWorkspaceAction);
+        const queryHistory = Array.from({ length: 12 }, (_, i) => i + 1).map(makeQueryTrace);
+        const workspaceActionHistory = Array.from({ length: 11 }, (_, i) => i + 1).map(makeWorkspaceAction);
 
         const visibleEvidence = formatVisibleEvidenceSummary({
             contextualSummary: null,
@@ -176,13 +176,13 @@ describe('contextManager', () => {
         });
 
         expect(visibleEvidence).toContain('Older query traces summarized: 2 earlier item(s) were omitted from detailed context.');
-        expect(visibleEvidence).toContain('Query 4');
-        expect(visibleEvidence).not.toContain('Query 1');
+        expect(visibleEvidence).toContain('Query 12');
+        expect(visibleEvidence).not.toContain('Query 2');
         expect(detailedQueryTrace).toContain('Older database tool outputs summarized: 2 earlier item(s) were omitted from detailed context.');
-        expect(detailedQueryTrace).toContain('Query 4');
-        expect(detailedQueryTrace).not.toContain('Query 1');
+        expect(detailedQueryTrace).toContain('Query 12');
+        expect(detailedQueryTrace).not.toContain('Query 2');
         expect(workspaceEvidence).toContain('Older workspace tool outputs summarized: 1 earlier item(s) were omitted from detailed context.');
-        expect(workspaceEvidence).toContain('/tmp/file-3.csv');
+        expect(workspaceEvidence).toContain('/tmp/file-11.csv');
         expect(workspaceEvidence).not.toContain('/tmp/file-1.csv');
     });
 
@@ -375,7 +375,7 @@ describe('contextManager', () => {
                 makeMessage('user', 'Continue cleaning'),
                 makeMessage('ai', 'Checking the staged file'),
             ],
-            queryHistory: [1, 2, 3].map(makeQueryTrace),
+            queryHistory: Array.from({ length: 12 }, (_, i) => i + 1).map(makeQueryTrace),
             cleaningRun: {
                 runId: 'cleaning-run-1',
                 status: 'failed',
@@ -420,8 +420,8 @@ describe('contextManager', () => {
         expect(compactEvidence).toContain('Latest runtime blocker:');
         expect(compactEvidence).toContain('Rebuild the unpivot with labelColumns from the raw report.');
         expect(compactEvidence).toContain('Cleaning runtime:');
-        expect(compactEvidence).toContain('Query 3');
-        expect(compactEvidence).not.toContain('Query 1');
+        expect(compactEvidence).toContain('Query 12');
+        expect(compactEvidence).not.toContain('Query 2');
         expect(compactEvidence).not.toContain('Recent conversation:');
     });
 

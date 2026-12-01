@@ -11,8 +11,8 @@ const candidate={provider:'default',logicalModel:'gpt-5.4-mini',settings:{modelF
     proposedCeilings:{spendUsd:null,providerCalls:null,inputTokens:null,outputTokens:null}};
 const capture=()=>{
     const value={settings:{provider:'default',simpleModel:'gpt-5.4-mini',complexModel:'gpt-5.4-mini',fallbackModel:null,
-        reasoningEffort:'medium',language:'English',reportTemplate:'management_review',autoConfirmGoal:true,maxAgentTurns:100,
-        toolOutputCutoff:10,runtimeAccessControl:{permissionMode:'open',toolOverrides:{},workspaceRules:{deniedPathPrefixes:[]}},
+        reasoningEffort:'medium',language:'English',reportTemplate:'management_review',autoConfirmGoal:true,
+        runtimeAccessControl:{permissionMode:'open',toolOverrides:{},workspaceRules:{deniedPathPrefixes:[]}},
         enableSearchGrounding:false,enableVisualEvaluation:false},credentialsAbsent:true,unknownSettings:0,forcedModelsAbsent:true,
         workspaceEmpty:true,dataEmpty:true,conversationEmpty:true,executionIdle:true,userSkillsAbsent:true,disabledSkillsAbsent:true,externalToolsAbsent:true};
     return {...value,sha256:sha256(json(value))};

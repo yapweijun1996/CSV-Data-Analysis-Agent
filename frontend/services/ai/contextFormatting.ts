@@ -224,7 +224,7 @@ export const formatCollapsedChatHistory = (
     chatHistory: ChatMessage[],
     settings?: Partial<Settings> | null,
 ): string => {
-    const windowSize = resolveLongSessionContextPolicy(settings).recentChatWindow;
+    const windowSize = resolveLongSessionContextPolicy().recentChatWindow;
     const sanitized = sanitizeChatHistoryForModel(chatHistory);
     return formatSanitizedTranscript(sanitized.slice(-windowSize));
 };
@@ -360,7 +360,7 @@ const formatLatestRuntimeBlockerEvidence = (
         return 'No active runtime blocker.';
     }
 
-    const policy = resolveLongSessionContextPolicy(settings);
+    const policy = resolveLongSessionContextPolicy();
     return [
         `Status: ${observation.status}`,
         `Summary: ${truncateContextText(observation.summary, policy.maxObservationChars)}`,
@@ -377,7 +377,7 @@ const formatCleaningRuntimeEvidence = (
         return 'No active cleaning runtime.';
     }
 
-    const policy = resolveLongSessionContextPolicy(settings);
+    const policy = resolveLongSessionContextPolicy();
     return [
         `Status: ${cleaningRun.status}`,
         `Strategy: ${cleaningRun.strategyKind ?? 'n/a'}`,
@@ -420,7 +420,7 @@ const formatRecentQueryEvidence = (
     state: VisibleEvidenceState,
     settings?: Partial<Settings> | null,
 ) => {
-    const toolOutputCutoff = resolveToolOutputCutoff(settings);
+    const toolOutputCutoff = resolveToolOutputCutoff();
     const recentQueries = state.queryHistory.slice(-toolOutputCutoff);
     const omittedCount = Math.max(0, state.queryHistory.length - recentQueries.length);
     if (recentQueries.length === 0) {
@@ -536,7 +536,7 @@ export const formatDetailedRecentQueryTrace = (
     queryHistory: AppState['queryHistory'],
     settings?: Partial<Settings> | null,
 ): string => {
-    const { toolOutputCutoff, maxSqlPreviewChars } = resolveLongSessionContextPolicy(settings);
+    const { toolOutputCutoff, maxSqlPreviewChars } = resolveLongSessionContextPolicy();
     const recentEntries = queryHistory.slice(-toolOutputCutoff);
     const omittedCount = Math.max(0, queryHistory.length - recentEntries.length);
 
@@ -556,7 +556,7 @@ export const formatRecentWorkspaceActionEvidence = (
     workspaceActionHistory: AppState['workspaceActionHistory'],
     settings?: Partial<Settings> | null,
 ): string => {
-    const { toolOutputCutoff, maxWorkspaceActionChars } = resolveLongSessionContextPolicy(settings);
+    const { toolOutputCutoff, maxWorkspaceActionChars } = resolveLongSessionContextPolicy();
     const recentActions = workspaceActionHistory.slice(-toolOutputCutoff);
     const omittedCount = Math.max(0, workspaceActionHistory.length - recentActions.length);
 

@@ -1,9 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
     createInitialAnalysisStageExecutors,
-    INITIAL_EVIDENCE_RESEARCH_BUDGET_MS,
-    INITIAL_LARGE_DATASET_EVIDENCE_RESEARCH_BUDGET_MS,
-    resolveEvidenceResearchBudgetMs,
 } from '../services/agent/runtime/pi/initialAnalysisStageExecutors';
 import type { InitialAnalysisRunRequest } from '../services/agent/runtime/pi/initialAnalysisTypes';
 import type { StoreApi } from '../services/agent/types';
@@ -99,16 +96,6 @@ describe('initial analysis evidence executor', () => {
         expect(runCleaning).not.toHaveBeenCalled();
         expect(setState).not.toHaveBeenCalled();
         expect(state.csvData.data).toEqual([{ Town: 'A', Amount: 1 }]);
-    });
-
-    it('uses an extended bounded evidence budget for million-row file-backed datasets', () => {
-        const state = createState();
-        state.csvData.backing.rowCount = 1_000_000;
-        state.csvData.backing.byteSize = 100 * 1024 * 1024;
-
-        expect(resolveEvidenceResearchBudgetMs(state as never)).toBe(
-            INITIAL_LARGE_DATASET_EVIDENCE_RESEARCH_BUDGET_MS,
-        );
     });
 
     it('uses a visible degraded fallback for queryable read-only row tables', async () => {
@@ -217,57 +204,5 @@ describe('initial analysis evidence executor', () => {
             warningCodes: ['no_verified_analysis_cards'],
             cardIds: [],
         });
-    });
-
-    it('turns the evidence-stage budget expiry into a governed terminal result instead of cancelling the parent run', async () => {
-        vi.useFakeTimers();
-        try {
-            const state = {
-                ...createState(),
-                csvData: {
-                    fileName: 'empty-shape.csv',
-                    data: [{}],
-                },
-                columnProfiles: [],
-                pipelineOutcome: {
-                    status: 'ready' as const,
-                    canAutoAnalyze: true,
-                    severity: 'info' as const,
-                    reasonCode: 'ready',
-                    message: 'Ready.',
-                },
-                analysisCards: [],
-            };
-            const store = {
-                getState: () => state,
-                setState: vi.fn(),
-            } as unknown as StoreApi;
-            const runEvidence = vi.fn(({ abortSignal }: { abortSignal: AbortSignal }) =>
-                new Promise((_resolve, reject) => {
-                    abortSignal.addEventListener('abort', () => reject(abortSignal.reason), {
-                        once: true,
-                    });
-                }));
-            const executors = createInitialAnalysisStageExecutors({
-                runEvidence: runEvidence as never,
-            });
-
-            const pending = executors['analysis.executeEvidence']({
-                request,
-                store,
-                signal: new AbortController().signal,
-            }, {
-                runtimeRunId: 'runtime-budget',
-            });
-            await vi.advanceTimersByTimeAsync(INITIAL_EVIDENCE_RESEARCH_BUDGET_MS);
-            const result = await pending;
-
-            expect(result).toMatchObject({
-                decision: 'fail',
-                warningCodes: ['evidence_research_budget_expired'],
-            });
-        } finally {
-            vi.useRealTimers();
-        }
     });
 });

@@ -8,12 +8,8 @@
 // --- Runtime turn / budget defaults ---
 
 export const AGENT_DEFAULT_MAX_TURNS = 100;
-export const AGENT_MIN_MAX_TURNS = 1;
-export const AGENT_MAX_MAX_TURNS = 1000;
 
 export const AGENT_DEFAULT_TOOL_OUTPUT_CUTOFF = 10;
-export const AGENT_MIN_TOOL_OUTPUT_CUTOFF = 1;
-export const AGENT_MAX_TOOL_OUTPUT_CUTOFF = 25;
 
 export const AGENT_MAX_RETRIES_PER_KEY = 2;
 export const AGENT_MAX_QUEUED_RUNS_PER_SESSION = 10;

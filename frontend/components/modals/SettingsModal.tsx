@@ -4,14 +4,6 @@ import { shallow } from 'zustand/shallow';
 import { Settings } from '../../types';
 import { useAppStore } from '../../store/useAppStore';
 import { Combobox } from '../ui/Combobox';
-import {
-    DEFAULT_MAX_AGENT_TURNS,
-    DEFAULT_TOOL_OUTPUT_CUTOFF,
-    MAX_MAX_AGENT_TURNS,
-    MAX_TOOL_OUTPUT_CUTOFF,
-    MIN_MAX_AGENT_TURNS,
-    MIN_TOOL_OUTPUT_CUTOFF,
-} from '../../services/agent/runtime/runtimePolicySettings';
 import { getTranslation } from '../../utils/localization';
 import { SUPPORTED_APP_LANGUAGES } from '../../utils/localizedText';
 import {
@@ -84,7 +76,6 @@ const PROVIDER_BUTTONS: { id: Settings['provider']; label: string | null; Icon: 
 ];
 // Fields that change which credentials/model a connection test would use; editing one makes an earlier result stale.
 const CONNECTION_FIELDS = new Set(['geminiApiKey', 'openAIApiKey', 'anthropicApiKey', 'openRouterApiKey', 'simpleModel', 'complexModel', 'fallbackModel']);
-const numericSettingNames = new Set<keyof Pick<Settings, 'maxAgentTurns' | 'toolOutputCutoff'>>(['maxAgentTurns', 'toolOutputCutoff']);
 const reasoningEffortLevels: NonNullable<Settings['reasoningEffort']>[] = ['off', 'low', 'medium', 'high', 'xhigh'];
 
 
@@ -230,15 +221,6 @@ export const SettingsModal: React.FC = () => {
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
         if (CONNECTION_FIELDS.has(name)) invalidateConnectionTest();
-        if (numericSettingNames.has(name as keyof Pick<Settings, 'maxAgentTurns' | 'toolOutputCutoff'>)) {
-            const parsedValue = Number(value);
-            if (!Number.isFinite(parsedValue)) {
-                return;
-            }
-            setValidationError(null);
-            setSettings(prev => ({ ...prev, [name]: Math.trunc(parsedValue) }));
-            return;
-        }
         setValidationError(null);
         setSettings(prev => ({ ...prev, [name]: value }));
     };
@@ -586,48 +568,6 @@ export const SettingsModal: React.FC = () => {
                                     {getTranslation('settings_auto_confirm_goal', language)}
                                 </label>
                                 <p className={HELP_TEXT_CLASS}>{getTranslation('settings_auto_confirm_goal_hint', language)}</p>
-                            </div>
-                        </div>
-                    </section>
-
-                    <section className="rounded-card border border-slate-200 bg-slate-50 p-4">
-                        <h3 className="text-base font-semibold text-slate-900">{getTranslation('settings_conversation_limits', language)}</h3>
-                        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                            <div className="space-y-1">
-                                <label htmlFor="maxAgentTurns" className={LABEL_CLASS}>
-                                    {getTranslation('settings_max_agent_turns', language)}
-                                </label>
-                                <input
-                                    type="number"
-                                    id="maxAgentTurns"
-                                    name="maxAgentTurns"
-                                    min={MIN_MAX_AGENT_TURNS}
-                                    max={MAX_MAX_AGENT_TURNS}
-                                    value={settings.maxAgentTurns ?? DEFAULT_MAX_AGENT_TURNS}
-                                    onChange={handleInputChange}
-                                    className={FIELD_CLASS}
-                                />
-                                <p className={HELP_TEXT_CLASS}>
-                                    {getTranslation('settings_max_agent_turns_hint', language, { min: MIN_MAX_AGENT_TURNS, max: MAX_MAX_AGENT_TURNS })}
-                                </p>
-                            </div>
-                            <div className="space-y-1">
-                                <label htmlFor="toolOutputCutoff" className={LABEL_CLASS}>
-                                    {getTranslation('settings_tool_output_cutoff', language)}
-                                </label>
-                                <input
-                                    type="number"
-                                    id="toolOutputCutoff"
-                                    name="toolOutputCutoff"
-                                    min={MIN_TOOL_OUTPUT_CUTOFF}
-                                    max={MAX_TOOL_OUTPUT_CUTOFF}
-                                    value={settings.toolOutputCutoff ?? DEFAULT_TOOL_OUTPUT_CUTOFF}
-                                    onChange={handleInputChange}
-                                    className={FIELD_CLASS}
-                                />
-                                <p className={HELP_TEXT_CLASS}>
-                                    {getTranslation('settings_tool_output_cutoff_hint', language, { min: MIN_TOOL_OUTPUT_CUTOFF, max: MAX_TOOL_OUTPUT_CUTOFF })}
-                                </p>
                             </div>
                         </div>
                     </section>

@@ -1,7 +1,6 @@
 import type { Settings } from '../../types';
 import { getRuntimeDefaultSettings, getForceSimpleModel, getForceComplexModel, getForceFallbackModel } from '../../config/runtimeConfig';
 import { DEFAULT_GATEWAY_MODEL } from '../../config/defaultGatewayConfig';
-import { normalizeRuntimePolicySettings } from '../agent/runtime/runtimePolicySettings';
 import { createDefaultRuntimeAccessControl, normalizeRuntimeAccessControlSettings } from '../runtimeAccessControl';
 import { normalizeAppLanguage } from '../../utils/localizedText';
 import { SETTINGS_KEY, SETTINGS_RECORD_KEY, SETTINGS_STORE_NAME, StorageOperationError, getDb } from './connection';
@@ -23,7 +22,6 @@ export const staticDefaultSettings: Settings = {
     reportTemplate: 'management_review',
     autoConfirmGoal: true,
     runtimeAccessControl: createDefaultRuntimeAccessControl(),
-    ...normalizeRuntimePolicySettings({}),
 };
 
 /** Apply deployment-level model overrides from __CSV_AGENT_CONFIG__. */
@@ -72,7 +70,8 @@ export const normalizeStoredSettings = (settings: Partial<Settings> & { model?: 
     }
     normalizedSettings.language = normalizeAppLanguage(normalizedSettings.language);
     normalizedSettings.runtimeAccessControl = normalizeRuntimeAccessControlSettings(normalizedSettings.runtimeAccessControl);
-    Object.assign(normalizedSettings, normalizeRuntimePolicySettings(normalizedSettings));
+    delete (normalizedSettings as Record<string, unknown>).maxAgentTurns;
+    delete (normalizedSettings as Record<string, unknown>).toolOutputCutoff;
     return normalizedSettings;
 };
 

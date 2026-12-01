@@ -26,8 +26,6 @@ const modalState = {
         complexModel: 'gemini-3-flash-preview',
         language: 'English' as 'English' | 'Japanese',
         autoConfirmGoal: true,
-        maxAgentTurns: 12,
-        toolOutputCutoff: 2000,
     },
 };
 

@@ -50,8 +50,6 @@ export interface Settings {
     language: AppLanguage;
     reportTemplate: 'board_pack' | 'executive_brief' | 'management_review' | 'audit_appendix';
     autoConfirmGoal: boolean;
-    maxAgentTurns?: number;
-    toolOutputCutoff?: number;
     runtimeAccessControl: RuntimeAccessControlSettings;
     enableSearchGrounding?: boolean;
     /** Enable AI visual evaluation of rendered charts (settings-gated, default: false). */

@@ -449,36 +449,6 @@ export const part04: Record<string, TranslationEntry> = {
         'Malay': 'Mulakan analisis secara automatik selepas 10 saat jika AI yakin dan kualiti data baik.',
         'Japanese': 'AI の信頼度が高く、データ品質が良好な場合は 10 秒後に自動で分析を開始します。',
     },
-    'settings_conversation_limits': {
-        'English': 'Conversation Limits',
-        'Mandarin': '对话限制',
-        'Malay': 'Had Perbualan',
-        'Japanese': '会話制限',
-    },
-    'settings_max_agent_turns': {
-        'English': 'Max Agent Turns',
-        'Mandarin': '最大智能体轮次',
-        'Malay': 'Giliran Ejen Maksimum',
-        'Japanese': '最大エージェントターン数',
-    },
-    'settings_max_agent_turns_hint': {
-        'English': 'Maximum autonomous runtime steps before the agent must stop. Range: {min}-{max}.',
-        'Mandarin': '智能体必须停止前允许的最大自主运行步数。范围：{min}-{max}。',
-        'Malay': 'Bilangan langkah autonomi maksimum sebelum ejen mesti berhenti. Julat: {min}-{max}.',
-        'Japanese': 'エージェントが停止するまでの最大自律実行ステップ数です。範囲: {min}-{max}。',
-    },
-    'settings_tool_output_cutoff': {
-        'English': 'Tool Output Cutoff',
-        'Mandarin': '工具输出截断',
-        'Malay': 'Had Output Alat',
-        'Japanese': 'ツール出力上限',
-    },
-    'settings_tool_output_cutoff_hint': {
-        'English': 'Maximum tool output length preserved in runtime context. Range: {min}-{max}.',
-        'Mandarin': '运行时上下文中保留的工具输出最大长度。范围：{min}-{max}。',
-        'Malay': 'Panjang output alat maksimum yang disimpan dalam konteks runtime. Julat: {min}-{max}.',
-        'Japanese': 'ランタイムコンテキストに保持するツール出力の最大長です。範囲: {min}-{max}。',
-    },
     'settings_cancel': {
         'English': 'Cancel',
         'Mandarin': '取消',
