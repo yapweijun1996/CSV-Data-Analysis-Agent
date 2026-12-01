@@ -45,10 +45,8 @@ import { usePwaLifecycle } from '../../hooks/usePwaLifecycle';
 import { refreshPwaStorageEstimate } from '../../services/pwa/pwaManager';
 import { AgentSkillsSection } from './AgentSkillsSection';
 import { McpServersEntry, McpServersPage } from './McpServersPage';
-import { loadAnthropicCatalog, getCachedAnthropicCatalog, type AnthropicModelCatalog } from '../../services/ai/anthropicModels';
+import { loadAnthropicCatalog, getCachedAnthropicCatalog, upgradeAnthropicSelection, type AnthropicModelCatalog } from '../../services/ai/anthropicModels';
 
-// Previously hardcoded defaults; auto-upgraded to the newest model once the live list is fetched.
-const LEGACY_ANTHROPIC_DEFAULTS = new Set(['claude-haiku-4-5', 'claude-sonnet-4-5', 'claude-sonnet-4-6']);
 const languages: Settings['language'][] = SUPPORTED_APP_LANGUAGES;
 const googleModels = [...GOOGLE_MODELS];
 const openAIModels = [...OPENAI_MODELS];
@@ -141,18 +139,7 @@ export const SettingsModal: React.FC = () => {
                 if (!catalog || controller.signal.aborted) return;
                 setAnthropicCatalog(catalog);
                 // Upgrade selections that are no longer offered, or that are older than the newest default of their role.
-                setSettings(prev => {
-                    if (prev.provider !== 'anthropic') return prev;
-                    const valid = new Set(catalog.models);
-                    const stale = (id: string | undefined, pick: string) => !id || !valid.has(id) || LEGACY_ANTHROPIC_DEFAULTS.has(id) ? pick : id;
-                    const next = {
-                        ...prev,
-                        simpleModel: stale(prev.simpleModel, catalog.defaults.simple),
-                        complexModel: stale(prev.complexModel, catalog.defaults.complex),
-                        fallbackModel: stale(prev.fallbackModel, catalog.defaults.fallback),
-                    };
-                    return next.simpleModel === prev.simpleModel && next.complexModel === prev.complexModel && next.fallbackModel === prev.fallbackModel ? prev : next;
-                });
+                setSettings(prev => prev.provider === 'anthropic' ? upgradeAnthropicSelection(prev, catalog) : prev);
             });
         }, 600);
         return () => { clearTimeout(timer); controller.abort(); };

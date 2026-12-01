@@ -58,3 +58,14 @@ describe('Pi request body for Claude 5.5', () => {
         expect(body.output_config?.effort).toBe('medium');
     });
 });
+
+import { upgradeAnthropicSelection } from '../services/ai/anthropicModels';
+describe('upgradeAnthropicSelection', () => {
+    const catalog = buildAnthropicCatalog(IDS)!;
+    it('upgrades legacy defaults, keeps explicit valid choices', () => {
+        const up = upgradeAnthropicSelection({ simpleModel: 'claude-haiku-4-5', complexModel: 'claude-opus-5-5', fallbackModel: 'claude-sonnet-4-5' }, catalog);
+        expect(up).toEqual({ simpleModel: 'claude-haiku-5-5', complexModel: 'claude-opus-5-5', fallbackModel: 'claude-sonnet-4-6' });
+        const same = { simpleModel: 'claude-haiku-5-5', complexModel: 'claude-sonnet-5-5', fallbackModel: 'claude-opus-4-8' };
+        expect(upgradeAnthropicSelection(same, catalog)).toBe(same);
+    });
+});

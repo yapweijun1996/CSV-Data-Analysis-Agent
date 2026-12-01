@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAppStore } from '../../store/useAppStore';
 import { chatIconButton, chatSelect } from './chatControlStyles';
 import { getTranslation } from '../../utils/localization';
 import { GOOGLE_MODELS, OPENAI_MODELS, OPENROUTER_MODELS } from '../../config/modelDefaults';
-import { getCachedAnthropicCatalog } from '../../services/ai/anthropicModels';
+import { getCachedAnthropicCatalog, loadAnthropicCatalog, upgradeAnthropicSelection } from '../../services/ai/anthropicModels';
 import { DEFAULT_GATEWAY_MODEL } from '../../config/defaultGatewayConfig';
 import type { Settings } from '../../types';
 
@@ -22,11 +22,28 @@ interface ComposerToolbarProps {
 export const ComposerToolbar: React.FC<ComposerToolbarProps> = ({ language, disabled, onAddMention }) => {
     const settings = useAppStore(state => state.settings);
     const save = useAppStore(state => state.handleSaveSettings);
+    const [anthropicCatalog, setAnthropicCatalog] = useState(() => getCachedAnthropicCatalog());
+    const anthropicKey = (settings.anthropicApiKey ?? '').trim();
+    const isAnthropic = settings.provider === 'anthropic';
+    // Keep the composer picker on the same live list/defaults as Settings, upgrading stored legacy models.
+    useEffect(() => {
+        if (!isAnthropic || !anthropicKey) return;
+        const controller = new AbortController();
+        void loadAnthropicCatalog(anthropicKey, { signal: controller.signal }).then(catalog => {
+            if (!catalog || controller.signal.aborted) return;
+            setAnthropicCatalog(catalog);
+            const latest = useAppStore.getState().settings;
+            const upgraded = upgradeAnthropicSelection(latest, catalog);
+            if (latest.provider === 'anthropic' && upgraded !== latest) void save(upgraded);
+        });
+        return () => controller.abort();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isAnthropic, anthropicKey]);
     const effort = settings.reasoningEffort ?? 'medium';
     const isDefaultGateway = settings.provider === 'default';
     const models: string[] = isDefaultGateway
         ? [DEFAULT_GATEWAY_MODEL]
-        : [...({ google: GOOGLE_MODELS, anthropic: getCachedAnthropicCatalog().models, openrouter: OPENROUTER_MODELS }[settings.provider as string] ?? OPENAI_MODELS)];
+        : [...({ google: GOOGLE_MODELS, anthropic: anthropicCatalog.models, openrouter: OPENROUTER_MODELS }[settings.provider as string] ?? OPENAI_MODELS)];
     const currentModel = isDefaultGateway ? DEFAULT_GATEWAY_MODEL : settings.simpleModel;
     const modelOptions = models.includes(currentModel) ? models : [currentModel, ...models];
 

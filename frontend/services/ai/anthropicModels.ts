@@ -156,3 +156,20 @@ export const loadAnthropicCatalog = async (
         return null;
     }
 };
+
+// Previously hardcoded defaults; auto-upgraded to the newest model once the live list is fetched.
+export const LEGACY_ANTHROPIC_DEFAULTS: ReadonlySet<string> = new Set(['claude-haiku-4-5', 'claude-sonnet-4-5', 'claude-sonnet-4-6']);
+
+interface AnthropicModelSelection { simpleModel: string; complexModel: string; fallbackModel?: string }
+
+/** Replace missing / unavailable / legacy-default selections with the newest default of their role. */
+export const upgradeAnthropicSelection = <T extends AnthropicModelSelection>(selection: T, catalog: AnthropicModelCatalog): T => {
+    const valid = new Set(catalog.models);
+    const stale = (id: string | undefined, pick: string) => !id || !valid.has(id) || LEGACY_ANTHROPIC_DEFAULTS.has(id) ? pick : id;
+    const simpleModel = stale(selection.simpleModel, catalog.defaults.simple);
+    const complexModel = stale(selection.complexModel, catalog.defaults.complex);
+    const fallbackModel = stale(selection.fallbackModel, catalog.defaults.fallback);
+    return simpleModel === selection.simpleModel && complexModel === selection.complexModel && fallbackModel === selection.fallbackModel
+        ? selection
+        : { ...selection, simpleModel, complexModel, fallbackModel };
+};
