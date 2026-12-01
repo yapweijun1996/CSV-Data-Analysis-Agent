@@ -23,3 +23,38 @@ describe('anthropic model discovery', () => {
         expect(buildAnthropicCatalog([])).toBeNull();
     });
 });
+
+import { resolvePiModel, resolvePiThinkingLevel } from '../services/agent/runtime/pi/piProvider';
+import type { Settings } from '../types';
+
+describe('Pi adaptive thinking for uncatalogued Anthropic ids', () => {
+    const base = { provider: 'anthropic', anthropicApiKey: 'k', reasoningEffort: 'medium' } as unknown as Settings;
+    it.each(['claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-fable-5-2', 'claude-opus-5-5'])('%s uses adaptive thinking', id => {
+        const model = resolvePiModel({ ...base, simpleModel: id, complexModel: id } as Settings);
+        expect((model.compat as { forceAdaptiveThinking?: boolean } | undefined)?.forceAdaptiveThinking).toBe(true);
+        expect(model.id).toBe(id);
+    });
+    it('keeps budget thinking for legacy 4.5 models and never selects off for new ones', () => {
+        const old = resolvePiModel({ ...base, simpleModel: 'claude-haiku-4-5', complexModel: 'claude-haiku-4-5' } as Settings);
+        expect((old.compat as { forceAdaptiveThinking?: boolean } | undefined)?.forceAdaptiveThinking).not.toBe(true);
+        const off = { ...base, reasoningEffort: 'off', simpleModel: 'claude-haiku-5-5', complexModel: 'claude-haiku-5-5' } as Settings;
+        expect(resolvePiThinkingLevel(off)).not.toBe('off');
+    });
+});
+
+describe('Pi request body for Claude 5.5', () => {
+    it.each(['claude-sonnet-5-5', 'claude-haiku-5-5'])('sends adaptive thinking + effort for %s', async id => {
+        const { createPiProviderStream, resolvePiThinkingLevel: level } = await import('../services/agent/runtime/pi/piProvider');
+        const settings = { provider: 'anthropic', anthropicApiKey: 'sk-ant-test', reasoningEffort: 'medium', simpleModel: id, complexModel: id } as unknown as Settings;
+        let body: any;
+        const realFetch = globalThis.fetch;
+        globalThis.fetch = (async (_u: unknown, init?: RequestInit) => { body = JSON.parse(String(init?.body)); return new Response('{}', { status: 400 }); }) as typeof fetch;
+        try {
+            const stream = createPiProviderStream(settings)(resolvePiModel(settings), { messages: [{ role: 'user', content: 'hi', timestamp: Date.now() }] } as never, { reasoning: level(settings) } as never);
+            for await (const _ of stream as AsyncIterable<unknown>) { /* drain */ }
+        } finally { globalThis.fetch = realFetch; }
+        expect(body.thinking.type).toBe('adaptive');
+        expect(body.thinking.budget_tokens).toBeUndefined();
+        expect(body.output_config?.effort).toBe('medium');
+    });
+});

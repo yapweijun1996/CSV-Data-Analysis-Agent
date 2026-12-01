@@ -43,15 +43,45 @@ const resolvePiCatalogProvider = (settings: Settings): PiCatalogProvider =>
         ? settings.provider
         : 'openai';
 
+/**
+ * Anthropic models from 4.6 onwards (including every 5.x id the live /v1/models list returns) reject
+ * `thinking: {type: "enabled", budget_tokens}` with a 400 and require adaptive thinking plus
+ * `output_config.effort`. Pi's catalog lags new releases, and an uncatalogued id would inherit the
+ * budget-based 4.5 family model, so those ids borrow the newest catalogued adaptive sibling instead.
+ */
+const ANTHROPIC_ADAPTIVE_MODEL_RE = /^claude-(haiku|sonnet|opus|fable|mythos)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/;
+const ANTHROPIC_ADAPTIVE_SIBLING: Record<string, string> = {
+    haiku: 'claude-sonnet-5',
+    sonnet: 'claude-sonnet-5',
+    opus: 'claude-opus-5-5',
+    fable: 'claude-fable-5-1',
+    mythos: 'claude-fable-5-1',
+};
+
+export const resolveAnthropicAdaptiveSibling = (id: string): string | undefined => {
+    const m = ANTHROPIC_ADAPTIVE_MODEL_RE.exec(id);
+    if (!m) return undefined;
+    const major = Number(m[2]);
+    const minor = m[3] === undefined ? 0 : Number(m[3]);
+    return major >= 5 || (major === 4 && minor >= 6) ? ANTHROPIC_ADAPTIVE_SIBLING[m[1]] : undefined;
+};
+
 export const resolvePiModel = (settings: Settings): Model<Api> => {
     const provider = resolvePiCatalogProvider(settings);
     const id = resolveProviderModelId(settings);
     const catalogModel = models.getModel(provider, id);
-    const familyModel = models.getModel(provider, PI_FAMILY_MODEL[provider]);
+    const adaptiveSibling = !catalogModel && provider === 'anthropic' ? resolveAnthropicAdaptiveSibling(id) : undefined;
+    const familyModel = models.getModel(provider, adaptiveSibling ?? PI_FAMILY_MODEL[provider]);
     const model = catalogModel ?? familyModel;
     if (!model) throw new Error(`Pi has no model configuration for ${provider}.`);
     return {
         ...model,
+        ...(adaptiveSibling ? {
+            reasoning: true,
+            // Newer models cannot turn thinking off (disabled / budget thinking 400s); effort is the control.
+            thinkingLevelMap: { ...model.thinkingLevelMap, off: null, minimal: null, xhigh: 'xhigh', max: 'max' },
+            compat: { ...model.compat, forceAdaptiveThinking: true },
+        } : {}),
         id,
         contextWindow: Math.min(model.contextWindow, PROVIDER_CONTEXT_WINDOW_CAP),
         ...(settings.provider === 'default' ? {
