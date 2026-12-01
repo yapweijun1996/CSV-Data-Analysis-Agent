@@ -11,11 +11,12 @@ interface ExecutiveKpiRowProps {
 
 /* ── tone → visual accent ────────────────────────────────────── */
 
+// One neutral surface for every KPI card; tone only shows in the small accent bar and icon.
 const toneCardClasses: Record<ExecutiveKpi['tone'], string> = {
-    primary: 'border-accent-100 bg-gradient-to-br from-accent-50/60 via-white to-white',
+    primary: 'border-slate-200 bg-white',
     neutral: 'border-slate-200 bg-white',
-    accent: 'border-teal-100 bg-gradient-to-br from-teal-50/50 via-white to-white',
-    warning: 'border-warning-100 bg-gradient-to-br from-warning-50/50 via-white to-white',
+    accent: 'border-slate-200 bg-white',
+    warning: 'border-slate-200 bg-white',
 };
 
 const toneAccentClasses: Record<ExecutiveKpi['tone'], string> = {
@@ -106,7 +107,7 @@ const ExecutiveKpiRowComponent: React.FC<ExecutiveKpiRowProps> = ({ title, subti
     return (
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-label={title}>
             <div className="mb-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{title}</p>
+                <p className="text-sm font-semibold text-slate-700">{title}</p>
                 <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -132,9 +133,9 @@ const ExecutiveKpiRowComponent: React.FC<ExecutiveKpiRowProps> = ({ title, subti
                                 <span className={`inline-flex items-center justify-center rounded-md p-1 ${toneIconBg[kpi.tone]}`}>
                                     <ToneIcon tone={kpi.tone} />
                                 </span>
-                                <p className="text-xs font-semibold uppercase tracking-[0.15em] text-slate-500">{kpi.label}</p>
+                                <p className="text-sm font-medium text-slate-600">{kpi.label}</p>
                             </div>
-                            <p className="mt-2 text-xs font-medium text-slate-600">
+                            <p className="mt-2 text-[13px] font-medium text-slate-500">
                                 {kpi.scopeBadge ?? kpi.scope.coverageText ?? kpi.scope.label}
                                 {!kpi.scopeBadge && kpi.scope.filterSummary ? ` · ${kpi.scope.filterSummary}` : ''}
                             </p>
@@ -156,7 +157,7 @@ const ExecutiveKpiRowComponent: React.FC<ExecutiveKpiRowProps> = ({ title, subti
                             {renderDelta(kpi)}
 
                             {/* detail text */}
-                            <p className="mt-2 text-sm leading-relaxed text-slate-500">{kpi.detail}</p>
+                            <p className="mt-2 text-sm leading-relaxed text-slate-600">{kpi.detail}</p>
 
                             {/* action link — always bottom-right for consistency */}
                             {isActionable && (

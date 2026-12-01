@@ -1,3 +1,5 @@
+import { humanizeCardIds } from '../utils/humanizeCardIds';
+import { resolveDisplayPlanTitle } from '../services/dashboard/businessLabelResolver';
 import React, { useMemo } from 'react';
 import hljs from 'highlight.js/lib/core';
 import bash from 'highlight.js/lib/languages/bash';
@@ -350,7 +352,11 @@ const MarkdownRendererComponent: React.FC<MarkdownRendererProps> = ({
 }) => {
     const language = useAppStore(state => state.settings.language);
     const resolvedTone: Tone = tone;
-    const trimmed = normalizeReadableMath(content).trim();
+    const analysisCards = useAppStore(state => state.analysisCards);
+    const trimmed = useMemo(() => {
+        const titleById = new Map((analysisCards ?? []).map(card => [card.id, resolveDisplayPlanTitle(card.plan)] as const));
+        return normalizeReadableMath(humanizeCardIds(content, titleById)).trim();
+    }, [content, analysisCards]);
     const blocks = useMemo(() => (trimmed ? parseMarkdown(trimmed) : []), [trimmed]);
     const toneClasses = TONE_CLASSES[resolvedTone];
 

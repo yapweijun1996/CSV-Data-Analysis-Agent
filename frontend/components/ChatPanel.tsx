@@ -523,7 +523,7 @@ export const ChatPanel: React.FC = React.memo(() => {
                         )}
                         {hiddenTimelineItemsCount > 0 && (
                             <p className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
-                                Showing recent activity for performance. Older conversation remains saved.
+                                {getTranslation('chat_recent_activity_notice', language)}
                             </p>
                         )}
                         {renderedTimeline}

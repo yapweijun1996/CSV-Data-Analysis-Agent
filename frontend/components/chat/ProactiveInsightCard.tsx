@@ -23,7 +23,7 @@ export const ProactiveInsightCard: React.FC<{ msg: ChatMessage }> = ({ msg }) =>
                     onClick={() => handleShowCardFromChat(msg.cardId!)}
                     className="mt-2 w-full rounded-md bg-warning-100 px-2 py-1.5 text-left text-xs font-medium text-warning-800 transition-colors hover:bg-warning-200"
                 >
-                    → Show Related Chart
+                    → {getTranslation('proactive_insight_show_chart', language)}
                 </button>
             )}
         </div>

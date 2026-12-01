@@ -793,6 +793,8 @@ export const part05: Record<string, TranslationEntry> = {
     'chat_error': { 'English': 'Error', 'Mandarin': '错误', 'Japanese': 'エラー', 'Malay': 'Ralat' },
     'chat_resolved': { 'English': 'Resolved', 'Mandarin': '已解决', 'Japanese': '解決済み', 'Malay': 'Selesai' },
     'chat_tool_steps': { 'English': 'Tool steps ({count})', 'Mandarin': '工具调用（{count} 步）', 'Japanese': 'ツール実行（{count}）', 'Malay': 'Langkah alat ({count})' },
+    'proactive_insight_show_chart': { 'English': 'Show related chart', 'Mandarin': '查看相关图表', 'Japanese': '関連チャートを表示', 'Malay': 'Papar carta berkaitan' },
+    'chat_recent_activity_notice': { 'English': 'Showing recent activity for performance. Older conversation remains saved.', 'Mandarin': '为保证性能,仅显示最近的对话,更早的内容已保存。', 'Japanese': 'パフォーマンスのため最近のやり取りのみ表示しています。以前の会話は保存されています。', 'Malay': 'Hanya aktiviti terkini dipaparkan untuk prestasi. Perbualan lama kekal disimpan.' },
     'chat_streaming': { 'English': 'Streaming', 'Mandarin': '正在生成', 'Japanese': '生成中', 'Malay': 'Sedang menstrim' },
     'chat_suggested_next_steps': { 'English': 'Suggested next steps', 'Mandarin': '建议的下一步', 'Japanese': '次のステップ候補', 'Malay': 'Langkah seterusnya yang dicadangkan' },
     'chat_recommended_next_step': { 'English': 'Recommended next step', 'Mandarin': '建议下一步', 'Japanese': 'おすすめの次のステップ', 'Malay': 'Langkah seterusnya yang disyorkan' },

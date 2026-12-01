@@ -156,7 +156,7 @@ const ReportHeaderComponent: React.FC<ReportHeaderProps> = ({
                         <p className="mt-1 text-sm text-slate-600">{effectiveReportContext.reportDescription}</p>
                     )}
                     {/* Compact meta: rows once, file name only when it is not already the title */}
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 text-sm text-slate-500">
                         {getTranslation('report_header_meta_rows', language, { count: preparedRowCount.toLocaleString() })}
                         {fileName && differs(fileName, displayTitle) && <> · {fileName}</>}
                     </p>
