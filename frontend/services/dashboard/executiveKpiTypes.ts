@@ -40,4 +40,8 @@ export interface ExecutiveKpi {
     scope: ExecutiveKpiScope;
     action?: ExecutiveKpiAction;
     delta?: ExecutiveKpiDelta;
+    /** 0..1 share rendered as a progress bar under the value. */
+    progress?: number;
+    /** Short scope tag shown on the card, for example "All Towns (26)". */
+    scopeBadge?: string;
 }

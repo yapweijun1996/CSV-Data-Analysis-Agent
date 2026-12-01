@@ -340,6 +340,25 @@ const AnalysisPanelComponent: React.FC = () => {
             );
         }
 
+const nextStepNode = (analysisTerminal && (resultsViewMode === 'simple' || showBlockedNextStepWithoutCards)) ? (
+                        <RecommendedNextStep
+                            kind={nextStepKind}
+                            detail={blockedOutcomeDetail}
+                            language={language}
+                            degraded={initialAnalysisStatus === 'degraded'}
+                            hasReport={hasLatestAnalystReport}
+                            isGeneratingReport={isGeneratingReport}
+                            disabled={isRetryingAnalysis || isBusy || (nextStepKind === 'report' && (isGeneratingReport || isSimpleReportBlocked))}
+                            blockedTitle={isSimpleReportBlocked ? getTranslation('report_blocked_title', language) : undefined}
+                            onPrimaryAction={() => handleNextStepAction(nextStepKind)}
+                            onViewLocalData={needsCloudAiConsent && localPreviewDataset && getCsvDataRowCount(localPreviewDataset) > 0
+                                ? openLocalDataPreview : undefined}
+                            onChangeProvider={(nextStepKind === 'recover_provider' || nextStepKind === 'enable_cloud_ai') && shouldAllowSettingsSurface()
+                                ? () => setIsSettingsModalOpen?.(true)
+                                : undefined}
+                        />
+                    ) : null;
+
         console.log(`[Perf:Diag] AnalysisPanel render: ${Math.round(performance.now() - _renderT0)}ms | cards=${cards.length}`); // PERF-309
         return (
             <>
@@ -396,24 +415,8 @@ const AnalysisPanelComponent: React.FC = () => {
                         />
                     )}
 
-                    {analysisTerminal && (resultsViewMode === 'simple' || showBlockedNextStepWithoutCards) && (
-                        <RecommendedNextStep
-                            kind={nextStepKind}
-                            detail={blockedOutcomeDetail}
-                            language={language}
-                            degraded={initialAnalysisStatus === 'degraded'}
-                            hasReport={hasLatestAnalystReport}
-                            isGeneratingReport={isGeneratingReport}
-                            disabled={isRetryingAnalysis || isBusy || (nextStepKind === 'report' && (isGeneratingReport || isSimpleReportBlocked))}
-                            blockedTitle={isSimpleReportBlocked ? getTranslation('report_blocked_title', language) : undefined}
-                            onPrimaryAction={() => handleNextStepAction(nextStepKind)}
-                            onViewLocalData={needsCloudAiConsent && localPreviewDataset && getCsvDataRowCount(localPreviewDataset) > 0
-                                ? openLocalDataPreview : undefined}
-                            onChangeProvider={(nextStepKind === 'recover_provider' || nextStepKind === 'enable_cloud_ai') && shouldAllowSettingsSurface()
-                                ? () => setIsSettingsModalOpen?.(true)
-                                : undefined}
-                        />
-                    )}
+                    {/* The next step sits below the charts when there are any, so it never pushes them off screen. */}
+                    {cards.length === 0 && nextStepNode}
 
                     {/* 5. Analysis cards (primary content) */}
                     {(cards.length > 0 || skeletonCount > 0) && (<>
@@ -451,6 +454,8 @@ const AnalysisPanelComponent: React.FC = () => {
                             </div>
                         )}
                     </>)}
+
+                    {cards.length > 0 && nextStepNode}
 
                     {/* 6. Data warnings (compact, below cards) */}
                     {showWarnings && <DataQualityWarnings />}

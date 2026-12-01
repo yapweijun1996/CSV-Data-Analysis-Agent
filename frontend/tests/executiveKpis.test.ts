@@ -202,18 +202,22 @@ describe('buildExecutiveKpis', () => {
             ]),
         });
 
+        // Each KPI carries its own scope: all groups first, then the Top-N subset beside it.
         expect(kpis[0]).toMatchObject({
+            label: 'Total Resale Price',
+            value: '45.4M',
+            scope: { kind: 'dataset', label: 'All Blocks (3)' },
+        });
+        expect(kpis[1]).toMatchObject({
             label: 'Top 2 Blocks · Total Resale Price',
             value: '33M',
-            detail: 'Across 2 Blocks.',
-            scope: {
-                kind: 'top_n',
-                topN: 2,
-                label: 'Top 2 Blocks',
-            },
+            scope: { kind: 'top_n', topN: 2, label: 'Top 2 Blocks' },
         });
-        expect(kpis[1].detail).toContain('52%');
-        expect(kpis[2]).toMatchObject({ value: '2' });
+        expect(kpis[1].detail).toContain('73%');
+        expect(kpis[2].detail).toContain('38%');
+        expect(kpis[3]).toMatchObject({ scopeBadge: 'Top 2 Blocks' });
+        expect(kpis[3].progress).toBeCloseTo(1);
+        expect(kpis).toHaveLength(4);
     });
 
     it('uses the full total when Top-N folds the remainder into a visible Others group', () => {
@@ -649,16 +653,20 @@ describe('buildExecutiveKpis', () => {
         it('keeps the shown total for a top-N scope but still takes shares from the real total', () => {
             const kpis = kpiById(buildCard({ topN: 2, hideOthers: true, groupCoverage: { status: 'partial', groupCount: 20, overallTotal: 10_000 } }));
 
-            expect(kpis['total-metric'].value).toBe('2,000');
-            expect(kpis['total-metric'].scope).toMatchObject({ kind: 'top_n', topN: 2 });
+            expect(kpis['total-metric'].value).toBe('10,000');
+            expect(kpis['total-metric'].scope.kind).toBe('dataset');
+            expect(kpis['top-n-total'].value).toBe('2,000');
+            expect(kpis['top-n-total'].scope).toMatchObject({ kind: 'top_n', topN: 2 });
+            expect(kpis['top-n-total'].detail).toBe('20% of total');
             expect(kpis['top-group'].detail).toContain('12%');
         });
 
         it('states the denominator of a top-N scope: groups shown of groups matched, shown total of the real total', () => {
             const kpis = kpiById(buildCard({ topN: 2, hideOthers: true, groupCoverage: { status: 'partial', groupCount: 20, overallTotal: 10_000 } }));
 
-            expect(kpis['total-metric'].scope.coverageText).toBe('Top 2 of 20 Projects: 2,000 of 10,000');
-            expect(kpis['top-group'].scope.coverageText).toBe('Top 2 of 20 Projects: 2,000 of 10,000');
+            expect(kpis['total-metric'].scope.label).toBe('All Projects (20)');
+            expect(kpis['top-n-total'].scope.label).toBe('Top 2 Projects');
+            expect(kpis['top-share'].scope.label).toBe('Top 2 Projects');
         });
 
         it('counts rows when the measure is a row count', () => {
@@ -671,7 +679,8 @@ describe('buildExecutiveKpis', () => {
                 groupCoverage: { status: 'partial', groupCount: 24, overallTotal: 1797 },
             }));
 
-            expect(kpis['total-metric'].scope.coverageText).toBe('Top 2 of 24 Projects: 196 of 1,797 rows');
+            expect(kpis['total-metric'].value).toBe('1,797');
+            expect(kpis['top-n-total'].value).toBe('196');
         });
 
         it('names only the groups when the real total could not be measured', () => {
@@ -683,7 +692,8 @@ describe('buildExecutiveKpis', () => {
         it('states the denominator of a user-chosen top N over a complete ranking', () => {
             const kpis = kpiById(buildCard({ topN: 2, hideOthers: true, groupCoverage: { status: 'complete', groupCount: 4, overallTotal: 2600 } }));
 
-            expect(kpis['total-metric'].scope.coverageText).toBe('Top 2 of 4 Projects: 2,000 of 2,600');
+            expect(kpis['total-metric'].scope.label).toBe('All Projects (4)');
+            expect(kpis['top-n-total'].value).toBe('2,000');
         });
 
         it('adds no denominator text when the scope already is every group', () => {

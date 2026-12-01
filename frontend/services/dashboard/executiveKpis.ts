@@ -425,6 +425,101 @@ export const buildExecutiveKpis = ({
         language,
     });
 
+    // A top-N card whose full-population total is known gets four KPIs with one explicit
+    // scope each (all groups / top N subset / leader / concentration), never one shared scope.
+    const fullTotal = isCutOffRanking
+        ? coverage?.overallTotal ?? null
+        : allMetricRows.reduce((sum, entry) => sum + entry.value, 0);
+    const fullGroupCount = isCutOffRanking ? coverage?.groupCount ?? null : allMetricRows.length;
+    if (
+        scope.kind === 'top_n'
+        && !lowestFirst
+        && fullTotal !== null
+        && fullTotal !== 0
+        && fullGroupCount !== null
+        && fullGroupCount > metricRows.length
+        && metricRows.length > 1
+    ) {
+        const zh = language === 'Mandarin';
+        const allScope: ExecutiveKpi['scope'] = {
+            kind: scope.filterSummary ? 'filtered' : 'dataset',
+            sourceCardId: primaryCard.id,
+            label: zh
+                ? `全部 ${pluralGroupLabel}（${fullGroupCount.toLocaleString()}）`
+                : `All ${pluralGroupLabel} (${fullGroupCount.toLocaleString()})`,
+            rowCount: scope.rowCount,
+            ...(scope.filterSummary ? { filterSummary: scope.filterSummary } : {}),
+        };
+        const subsetScope: ExecutiveKpi['scope'] = { ...scope, coverageText: undefined };
+        const subsetShare = shownTotal / fullTotal;
+        const concentrationSize = Math.min(3, metricRows.length);
+        const concentrationShare = shownTotal !== 0
+            ? metricRows.slice(0, concentrationSize).reduce((sum, entry) => sum + entry.value, 0) / shownTotal
+            : 0;
+        return [
+            {
+                ...buildInteractiveKpi({
+                    id: 'total-metric',
+                    label: buildTotalMetricKpiLabel(metricLabel, language),
+                    value: formatMetricValue(fullTotal, primaryCard.plan.valueColumn, safeProfiles),
+                    detail: `${fullGroupCount.toLocaleString()} ${pluralGroupLabel}`,
+                    tone: 'primary',
+                    hierarchy: 'primary',
+                    sourceCardId: primaryCard.id,
+                    scope: allScope,
+                }),
+                scopeBadge: allScope.label,
+            },
+            {
+                ...buildInteractiveKpi({
+                    id: 'top-n-total',
+                    label: `${scope.label} · ${metricLabel}`,
+                    value: formatMetricValue(shownTotal, primaryCard.plan.valueColumn, safeProfiles),
+                    detail: zh
+                        ? `占总量 ${formatShareValue(subsetShare)}`
+                        : `${formatShareValue(subsetShare)} of total`,
+                    tone: 'accent',
+                    hierarchy: 'secondary',
+                    sourceCardId: primaryCard.id,
+                    scope: subsetScope,
+                }),
+                scopeBadge: scope.label,
+            },
+            {
+                ...buildInteractiveKpi({
+                    id: 'top-group',
+                    label: leadLabel,
+                    value: formatMetricValue(topEntry.value, primaryCard.plan.valueColumn, safeProfiles),
+                    detail: buildTopGroupKpiDetail({
+                        topLabelValue,
+                        shareValue: formatShareValue(topEntry.value / fullTotal),
+                        metricLabel,
+                        language,
+                    }),
+                    tone: 'neutral',
+                    hierarchy: 'secondary',
+                    sourceCardId: primaryCard.id,
+                    scope: allScope,
+                }),
+                scopeBadge: allScope.label,
+            },
+            {
+                ...buildInteractiveKpi({
+                    id: 'top-share',
+                    label: buildTopShareKpiLabel(concentrationSize, language),
+                    value: formatShareValue(concentrationShare),
+                    detail: zh ? `在 ${scope.label} 之内` : `Within ${scope.label}`,
+                    tone: 'accent',
+                    hierarchy: 'insight',
+                    sourceCardId: primaryCard.id,
+                    scope: subsetScope,
+                }),
+                progress: concentrationShare,
+                scopeBadge: scope.label,
+            },
+        ];
+    }
+
     const kpis: ExecutiveKpi[] = [
         {
             ...buildInteractiveKpi({

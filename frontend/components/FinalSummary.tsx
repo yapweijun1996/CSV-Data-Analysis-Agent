@@ -58,7 +58,8 @@ const FinalSummaryComponent: React.FC<FinalSummaryProps> = ({ title, summary, la
         : provenance?.evidenceStatus ?? 'unverified';
 
     // A "no summary" status text is not evidence, whatever the source cards' status.
-    const showsEvidenceBadge = !isPlaceholderSummaryText(summary.text);
+    // A verified summary needs no badge; only a caveat (stale, degraded, unverified) is worth showing.
+    const showsEvidenceBadge = !isPlaceholderSummaryText(summary.text) && evidenceState !== 'verified';
     // "Verified evidence" is for an AI summary that passed the evidence checks. Text the
     // app read from the verified cards itself says what it is instead.
     const isBuiltFromCards = evidenceState === 'verified'

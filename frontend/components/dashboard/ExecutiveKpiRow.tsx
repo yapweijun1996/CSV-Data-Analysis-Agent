@@ -134,15 +134,23 @@ const ExecutiveKpiRowComponent: React.FC<ExecutiveKpiRowProps> = ({ title, subti
                                 </span>
                                 <p className="text-xs font-semibold uppercase tracking-[0.15em] text-slate-500">{kpi.label}</p>
                             </div>
-                            <p className="mt-2 text-[11px] font-medium text-slate-600">
-                                {kpi.scope.coverageText ?? kpi.scope.label}
-                                {kpi.scope.filterSummary ? ` · ${kpi.scope.filterSummary}` : ''}
+                            <p className="mt-2 text-xs font-medium text-slate-600">
+                                {kpi.scopeBadge ?? kpi.scope.coverageText ?? kpi.scope.label}
+                                {!kpi.scopeBadge && kpi.scope.filterSummary ? ` · ${kpi.scope.filterSummary}` : ''}
                             </p>
 
                             {/* value */}
                             <p className={`mt-3 break-words font-semibold leading-tight text-slate-900 ${valueClasses[kpi.hierarchy]}`}>
                                 {kpi.value}
                             </p>
+
+                            {kpi.progress !== undefined && (
+                                <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100" role="progressbar"
+                                    aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(kpi.progress * 100)}>
+                                    <div className={`h-full rounded-full ${toneAccentClasses[kpi.tone]}`}
+                                        style={{ width: `${Math.max(0, Math.min(1, kpi.progress)) * 100}%` }} />
+                                </div>
+                            )}
 
                             {/* delta badge */}
                             {renderDelta(kpi)}

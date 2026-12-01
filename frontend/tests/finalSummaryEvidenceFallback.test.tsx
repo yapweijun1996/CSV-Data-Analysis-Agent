@@ -239,7 +239,7 @@ describe('FinalSummary badge', () => {
             language="English"
             provenance={{ ...provenance, narrativeSource: 'evidence_fallback' }}
         />);
-        expect(screen.getByText('Built from the verified cards')).toBeInTheDocument();
+        expect(screen.queryByText('Built from the verified cards')).toBeNull();
         expect(screen.queryByText('Verified evidence')).toBeNull();
     });
 
@@ -250,15 +250,15 @@ describe('FinalSummary badge', () => {
             language="Mandarin"
             provenance={{ ...provenance, narrativeSource: 'deterministic' }}
         />);
-        expect(screen.getByText('根据已验证的卡片生成')).toBeInTheDocument();
+        expect(screen.queryByText('根据已验证的卡片生成')).toBeNull();
     });
 
-    it('keeps "Verified evidence" for an AI summary and for summaries saved before the source was recorded', () => {
+    it('shows no badge for a verified AI summary or one saved before the source was recorded', () => {
         const { unmount } = render(<FinalSummary title="Overall Insights" summary={{ language: 'English', text: 'MRT ridership recovered to 2.1M.' }} language="English" provenance={{ ...provenance, narrativeSource: 'ai_summary' }} />);
-        expect(screen.getByText('Verified evidence')).toBeInTheDocument();
+        expect(screen.queryByText('Verified evidence')).toBeNull();
         unmount();
         render(<FinalSummary title="Overall Insights" summary={{ language: 'English', text: 'MRT ridership recovered to 2.1M.' }} language="English" provenance={provenance} />);
-        expect(screen.getByText('Verified evidence')).toBeInTheDocument();
+        expect(screen.queryByText('Verified evidence')).toBeNull();
     });
 
     it('keeps a stale or degraded fallback summary under its own warning badge', () => {
@@ -271,8 +271,8 @@ describe('FinalSummary badge', () => {
         expect(screen.getByText('Degraded evidence')).toBeInTheDocument();
     });
 
-    it('keeps the badge on a real summary', () => {
+    it('shows no badge on a verified real summary', () => {
         render(<FinalSummary title="Overall Insights" summary={{ language: 'English', text: 'MRT ridership recovered to 2.1M.' }} language="English" provenance={provenance} />);
-        expect(screen.getByText('Verified evidence')).toBeInTheDocument();
+        expect(screen.queryByText('Verified evidence')).toBeNull();
     });
 });
